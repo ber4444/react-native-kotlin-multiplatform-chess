@@ -10,7 +10,6 @@ module.exports = defineConfig([
       "dist-web/**",
       // Generated artifacts (Kotlin/JS bundle, derived renderer/piece paths) — not hand-written.
       "src/generated/**",
-      "src/components/chess/three-renderer/**",
       "src/components/chess/piece-paths.generated.ts",
     ],
   }

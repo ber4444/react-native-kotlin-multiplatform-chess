@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "dependencies": {
     "@expo/ui": "~56.0.18",
+    "@ber4444/chess-three-renderer": "0.1.0",
     "expo": "~56.0.12",
     "expo-build-properties": "~56.0.26",
     "expo-constants": "~56.0.18",
@@ -31,14 +32,12 @@
     "react-native-web": "~0.21.0",
     "react-native-worklets": "0.8.3",
     "react-native-worklets-core": "^1.6.3",
-    "three": "^0.169.0",
     "on-device-ai": "file:./src/generated/on-device-ai"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.4.0",
     "@gltf-transform/functions": "^4.4.0",
     "@types/react": "~19.2.2",
-    "@types/three": "^0.169.0",
     "electron": "^42.4.1",
     "eslint": "^9.39.4",
     "eslint-config-expo": "~56.0.4",

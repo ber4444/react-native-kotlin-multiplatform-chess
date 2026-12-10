@@ -1,37 +1,13 @@
-// Web/Electron BoardRenderer impl — wraps the single-source-of-truth
-// chess3d-renderer.js (`window.chess3d`). Implements the backend-neutral
-// BoardRenderer interface (plan §6) so <Board3D/> never knows it's three.js.
-//
-// The renderer module is imported dynamically inside init() so its top-level
-// `window.chess3d = {...}` only evaluates on the client (no SSR crash).
+// Web/Electron adapter for the local @ber4444/chess-three-renderer package.
 
 import type { BoardRenderer, SelectedSquare } from './BoardRenderer';
 import type { CameraView, SceneDto } from '@/chess-core';
-
-interface Chess3DHandle {
-  init(canvas: HTMLCanvasElement): Promise<boolean>;
-  setScene(s: string): void;
-  setCamera(
-    px: number, py: number, pz: number,
-    tx: number, ty: number, tz: number,
-    ux: number, uy: number, uz: number,
-    fov: number, aspect: number,
-  ): void;
-  resize(w: number, h: number): void;
-  dispose(): void;
-}
-
-declare global {
-  interface Window {
-    chess3d?: Chess3DHandle;
-  }
-}
+import type { Chess3DRenderer } from '@ber4444/chess-three-renderer';
 
 /**
- * Encodes a SceneDto into the compact wire form `window.chess3d.setScene`
- * consumes — identical format to Kotlin's `Board3DScene.encode()`:
- * `kind,color,x,y,z,rotationYDegrees` records joined by `;`. Keeping a TS mirror
- * here avoids coupling the renderer to the session and is ~6 lines.
+ * Encodes the piece records in the same compact form as Kotlin's
+ * `Board3DScene.encode()`. The host owns this small wire adapter so the renderer
+ * package remains independent from the chess session and core artifacts.
  */
 function encodeScene(scene: SceneDto): string {
   let out = '';
@@ -45,15 +21,12 @@ function encodeScene(scene: SceneDto): string {
 
 export class ThreeJsBoardRenderer implements BoardRenderer {
   private canvas: HTMLCanvasElement | null = null;
-  private handle: Chess3DHandle | null = null;
+  private handle: Chess3DRenderer | null = null;
+  private animationFrame: number | null = null;
 
   async init(view: unknown): Promise<boolean> {
-    // Dynamic import: the renderer module assigns `window.chess3d` at top level,
-    // so it must not evaluate during SSR.
-    await import('../three-renderer/chess3d-renderer.generated');
-    const chess3d = window.chess3d;
     const container = view as HTMLElement | null;
-    if (!chess3d || !container) return false;
+    if (!container) return false;
 
     const canvas = document.createElement('canvas');
     canvas.style.width = '100%';
@@ -61,24 +34,47 @@ export class ThreeJsBoardRenderer implements BoardRenderer {
     canvas.style.display = 'block';
     canvas.style.touchAction = 'none';
     container.appendChild(canvas);
-    this.canvas = canvas;
-    this.handle = chess3d;
 
+    let handle: Chess3DRenderer | null = null;
     try {
-      return await chess3d.init(canvas);
-    } catch {
+      const context = canvas.getContext('webgl2', { antialias: false, alpha: false });
+      if (!context) {
+        canvas.remove();
+        return false;
+      }
+      // Import on demand so server rendering never initializes the WebGL backend.
+      const { createChess3DRenderer } = await import('@ber4444/chess-three-renderer');
+      handle = createChess3DRenderer({
+        quality: 'balanced',
+        onContextRestored: () => this.scheduleRender(),
+      });
+      const size = this.backingSize(container.clientWidth, container.clientHeight);
+      if (!(await handle.init(canvas, context, size.width, size.height))) {
+        handle.dispose();
+        canvas.remove();
+        return false;
+      }
+      this.canvas = canvas;
+      this.handle = handle;
+      return true;
+    } catch (error) {
+      handle?.dispose();
+      canvas.remove();
+      console.warn('[chess3d] Could not initialize the local Three.js renderer', error);
       return false;
     }
   }
 
   setScene(scene: SceneDto): void {
     this.handle?.setScene(encodeScene(scene));
+    this.scheduleRender();
   }
 
   setCamera(c: CameraView): void {
     this.handle?.setCamera(
       c.px, c.py, c.pz, c.tx, c.ty, c.tz, c.ux, c.uy, c.uz, c.fov, c.aspect,
     );
+    this.scheduleRender();
   }
 
   // three.js selection highlight isn't driven through BoardRenderer (the bounce
@@ -88,13 +84,33 @@ export class ThreeJsBoardRenderer implements BoardRenderer {
   }
 
   resize(w: number, h: number): void {
-    this.handle?.resize(w, h);
+    const size = this.backingSize(w, h);
+    this.handle?.resize(size.width, size.height);
+    this.scheduleRender();
   }
 
   dispose(): void {
+    if (this.animationFrame !== null) cancelAnimationFrame(this.animationFrame);
+    this.animationFrame = null;
     this.handle?.dispose();
     this.canvas?.remove();
     this.canvas = null;
     this.handle = null;
+  }
+
+  private backingSize(width: number, height: number) {
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    return {
+      width: Math.max(1, Math.round(width * scale)),
+      height: Math.max(1, Math.round(height * scale)),
+    };
+  }
+
+  private scheduleRender() {
+    if (!this.handle || this.animationFrame !== null) return;
+    this.animationFrame = requestAnimationFrame(() => {
+      this.animationFrame = null;
+      this.handle?.render();
+    });
   }
 }

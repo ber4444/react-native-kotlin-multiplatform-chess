@@ -5,7 +5,8 @@
 - **Monorepo Structure**:
   - `my-app/`: React Native application using Expo SDK 56, React Native 0.85, and Fabric / New Architecture.
     - Native 3D rendering uses **React Native Filament** (Metal on iOS, Vulkan/OpenGL on Android).
-    - Web / Desktop 3D rendering uses **three.js** (WebGL).
+    - Web / Desktop 3D rendering uses the published **`@ber4444/chess-three-renderer`** library
+      (Three.js/WebGL) from GitHub Packages; Filament remains the native mobile backend.
     - TypeScript typed gateways in `src/chess-core/` and `src/on-device-ai/` consume generated Kotlin/JS bundles.
   - `chess-core/`: Thin Kotlin/JS (IR) wrapper around the published Maven artifact `io.github.ber4444:chess-core`.
     - Exposes `@JsExport` facade (`ChessSession.kt`, `JsChessEngineAdapter.kt`).
@@ -48,7 +49,10 @@ cd chess-core && ./gradlew jsNodeTest      # chess-core Kotlin/JS tests
 cd on-device-ai && ./gradlew jsNodeTest    # on-device-ai Kotlin/JS tests
 ```
 
-> **Note on GitHub Packages**: Building `chess-core` and `on-device-ai` requires a GitHub PAT with `read:packages` permission (`CHESS_PACKAGES_TOKEN` or `GITHUB_PACKAGES_TOKEN` / `gpr.key`).
+> **Note on GitHub Packages**: Building `chess-core` and `on-device-ai`, and installing the
+> `@ber4444/chess-three-renderer` npm package, require a GitHub PAT with `read:packages`
+> permission. CI uses the `CHESS_PACKAGES_TOKEN` secret; locally, set it for npm and use
+> `GITHUB_PACKAGES_TOKEN` / `gpr.key` for Gradle.
 
 ## Dependency & Security Management
 

@@ -80,6 +80,8 @@ jobs:
       - name: Install dependencies
         working-directory: my-app
         run: npm ci
+        env:
+          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
       - name: Download chess-core JS
         uses: actions/download-artifact@v8
         with:
@@ -125,6 +127,8 @@ jobs:
       - name: Install dependencies
         working-directory: my-app
         run: npm ci
+        env:
+          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
       - name: Syntax-check Electron scripts
         working-directory: my-app
         run: node --check electron/main.cjs && node --check electron/preload.cjs
@@ -151,6 +155,8 @@ jobs:
       - name: Install Node dependencies
         working-directory: my-app
         run: npm ci
+        env:
+          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
       - name: Download chess-core JS
         uses: actions/download-artifact@v8
         with:
@@ -217,6 +223,8 @@ jobs:
       - name: Install Node dependencies
         working-directory: my-app
         run: npm ci
+        env:
+          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
       - name: Download chess-core JS
         uses: actions/download-artifact@v8
         with:

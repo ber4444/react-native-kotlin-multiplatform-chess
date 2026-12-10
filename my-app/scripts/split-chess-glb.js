@@ -5,7 +5,7 @@
 // glb with the 6 piece templates AND the stray "Plane" removed. "Plane" is a
 // leftover shadow-catcher quad that the IBL-only lighting doesn't need; left in, it
 // renders as a square outside the board on Filament (the three.js renderer hides the
-// same node by name — see HIDDEN_NODES in chess3d-renderer.generated.js).
+// same node by name — see HIDDEN_NODES in the shared chess-three-renderer package).
 //
 // Run: node scripts/split-chess-glb.js
 // Source: assets/3d/chess.glb  →  Output: assets/3d/split/*.glb
