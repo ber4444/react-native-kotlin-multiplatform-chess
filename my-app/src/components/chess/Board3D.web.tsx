@@ -12,11 +12,12 @@ import type { ChessSession, ChessSnapshot } from '@/chess-core';
 
 import { ChessLoader } from './ChessLoader';
 import { createBoardRenderer } from './board-renderer/createBoardRenderer.web';
-import type { BoardRenderer } from './board-renderer/BoardRenderer';
+import type { BoardRenderer, BoardRendererBackend } from './board-renderer/BoardRenderer';
 interface Board3DProps {
   session: ChessSession;
   snapshot: ChessSnapshot;
   onSquareTapped: (row: number, col: number) => void;
+  rendererBackend?: BoardRendererBackend;
 }
 
 const CONTAINER_ID = 'chess-3d-canvas-host';
@@ -39,7 +40,7 @@ function pushSceneAndCamera(renderer: BoardRenderer, session: ChessSession) {
   renderer.setCamera(projectionCamera(session));
 }
 
-export function Board3D({ session, snapshot, onSquareTapped }: Board3DProps) {
+export function Board3D({ session, snapshot, onSquareTapped, rendererBackend = 'threejs' }: Board3DProps) {
   const [ready, setReady] = useState(false);
   const readyRef = useRef(false);
   const rendererRef = useRef<BoardRenderer | null>(null);
@@ -55,7 +56,7 @@ export function Board3D({ session, snapshot, onSquareTapped }: Board3DProps) {
   useEffect(() => {
     let disposed = false;
     let detachGestures: (() => void) | null = null;
-    const renderer = createBoardRenderer();
+    const renderer = createBoardRenderer(rendererBackend);
     rendererRef.current = renderer;
 
     const host = document.getElementById(CONTAINER_ID);
@@ -86,7 +87,7 @@ export function Board3D({ session, snapshot, onSquareTapped }: Board3DProps) {
       setReady(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [rendererBackend]);
 
   // Push scene + camera on every snapshot change.
   useEffect(() => {

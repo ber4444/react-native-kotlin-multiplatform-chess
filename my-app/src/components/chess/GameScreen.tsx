@@ -3,8 +3,10 @@
 // Board sizing matches the web/iOS rule: min(width, 0.85 × height) so it fits
 // landscape windows (plan §7.1/§7.2).
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  Platform,
+  Pressable,
   StyleSheet,
   Switch,
   Text,
@@ -23,10 +25,22 @@ import { GameControls } from './GameControls';
 import { GameOverPopup } from './GameOverPopup';
 import { PromotionDialog } from './PromotionDialog';
 
-// P3: the three.js board. Lazily loaded so the 2D-only path stays light.
+// The 3D board is mounted only when enabled; web/Electron can choose its GPU backend.
 import { Board3D } from './Board3D';
+import type { BoardRendererBackend } from './board-renderer/BoardRenderer';
 
 type WidthClass = 'Compact' | 'Medium' | 'Expanded';
+
+const RENDERER_SETTING_KEY = 'chess.renderer.web';
+
+function readRendererPreference(): BoardRendererBackend {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return 'filament';
+  try {
+    return window.localStorage.getItem(RENDERER_SETTING_KEY) === 'filament' ? 'filament' : 'threejs';
+  } catch {
+    return 'threejs';
+  }
+}
 
 function widthClass(width: number): WidthClass {
   // ChessApp.kt breakpoints: <600 Compact, <840 Medium, else Expanded.
@@ -46,6 +60,7 @@ export function GameScreen() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [hideWindow, setHideWindow] = useState(false);
+  const [rendererBackend, setRendererBackend] = useState<BoardRendererBackend>(readRendererPreference);
 
   const wc = widthClass(width);
   const pad = boardPadding(wc);
@@ -60,6 +75,29 @@ export function GameScreen() {
   // useEffect(() => { session.setShow3D(false); }, []);
 
   const show3D = snapshot.show3D;
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    try { window.localStorage.setItem(RENDERER_SETTING_KEY, rendererBackend); } catch { /* storage can be disabled */ }
+  }, [rendererBackend]);
+
+  const rendererPicker = Platform.OS === 'web' ? (
+    <View style={[styles.rendererPicker, { top: insets.top + 46 }]}>
+      <Text style={styles.rendererPickerLabel}>3D renderer</Text>
+      {(['filament', 'threejs'] as const).map((backend) => (
+        <Pressable
+          key={backend}
+          accessibilityRole="radio"
+          accessibilityState={{ selected: rendererBackend === backend }}
+          accessibilityLabel={backend === 'filament' ? 'Filament renderer' : 'Three.js renderer'}
+          onPress={() => setRendererBackend(backend)}
+          style={[styles.rendererOption, rendererBackend === backend && styles.rendererOptionSelected]}
+        >
+          <Text style={styles.rendererOptionText}>{backend === 'filament' ? 'Filament' : 'Three.js'}</Text>
+        </Pressable>
+      ))}
+    </View>
+  ) : null;
 
   const onSelectSquare = (row: number, col: number) => session.selectSquare(row, col);
   const onMoveTo = (row: number, col: number) => {
@@ -77,6 +115,7 @@ export function GameScreen() {
           <Board3D
             session={session}
             snapshot={snapshot}
+            rendererBackend={rendererBackend}
             onSquareTapped={(row, col) => {
               if (snapshot.animating || snapshot.turn !== 'WHITE') return;
               if (snapshot.hasSelection) {
@@ -108,6 +147,7 @@ export function GameScreen() {
                 accessibilityLabel="board_3d_toggle"
               />
             </View>
+            {rendererPicker}
             {/* Controls — anchored above the bottom safe area */}
             <View style={[styles.controls3D, { bottom: insets.bottom + 16 }]}>
               <GameControls
@@ -195,6 +235,21 @@ const styles = StyleSheet.create({
     gap: 8,
     zIndex: 5,
   },
+  rendererPicker: {
+    position: 'absolute',
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    padding: 4,
+    borderRadius: 18,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    zIndex: 6,
+  },
+  rendererPickerLabel: { color: '#fff', fontSize: 11, marginHorizontal: 4 },
+  rendererOption: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 14 },
+  rendererOptionSelected: { backgroundColor: '#fff' },
+  rendererOptionText: { color: '#fff', fontSize: 12, fontWeight: '600' },
   toggleWrap2D: {
     position: 'absolute',
     top: 8,

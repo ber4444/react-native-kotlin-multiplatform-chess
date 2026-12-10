@@ -1,8 +1,9 @@
-// Web factory (plan §6). Returns the three.js BoardRenderer — real WebGL, full
-// post-FX chain, no expo-gl. The native counterpart (createBoardRenderer.ts)
-// returns the Filament impl instead, so three.js never enters the native bundle.
-
-import type { BoardRendererFactory } from './BoardRenderer';
+// Web/Electron factory. Both GPU backends are available behind the persisted renderer setting.
+import type { BoardRendererBackend, BoardRendererFactory } from './BoardRenderer';
+import { FilamentWebBoardRenderer } from './FilamentWebBoardRenderer.web';
 import { ThreeJsBoardRenderer } from './ThreeJsBoardRenderer.web';
 
-export const createBoardRenderer: BoardRendererFactory = () => new ThreeJsBoardRenderer();
+export const createBoardRenderer = (
+  backend: BoardRendererBackend = 'threejs',
+): ReturnType<BoardRendererFactory> =>
+  backend === 'filament' ? new FilamentWebBoardRenderer() : new ThreeJsBoardRenderer();

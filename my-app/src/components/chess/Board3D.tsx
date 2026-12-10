@@ -152,6 +152,8 @@ interface Board3DProps {
   session: ChessSession;
   snapshot: ChessSnapshot;
   onSquareTapped: (row: number, col: number) => void;
+  /** Web-only backend preference; native rendering remains Filament. */
+  rendererBackend?: 'filament' | 'threejs';
 }
 
 /** One occupied pool slot: absolute world position + Y rotation (null = empty/hidden). */

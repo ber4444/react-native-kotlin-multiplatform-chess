@@ -14,6 +14,8 @@ export interface SelectedSquare {
   col: number;
 }
 
+export type BoardRendererBackend = 'filament' | 'threejs';
+
 export interface BoardRenderer {
   /**
    * Build the surface — `view` is the host element (a DOM HTMLElement on web;

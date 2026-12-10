@@ -96,6 +96,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: ber4444/compose-multiplatform-chess
+          ref: codex/wasm-threejs-compose-webgl
           path: compose-multiplatform-chess
       - name: Generate 3D assets (split glb + piece paths)
         working-directory: my-app
@@ -171,6 +172,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: ber4444/compose-multiplatform-chess
+          ref: codex/wasm-threejs-compose-webgl
           path: compose-multiplatform-chess
       - name: Generate 3D assets
         working-directory: my-app
@@ -239,6 +241,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: ber4444/compose-multiplatform-chess
+          ref: codex/wasm-threejs-compose-webgl
           path: compose-multiplatform-chess
       - name: Generate 3D assets
         working-directory: my-app
