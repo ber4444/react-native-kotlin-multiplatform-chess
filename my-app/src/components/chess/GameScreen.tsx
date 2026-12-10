@@ -84,18 +84,23 @@ export function GameScreen() {
   const rendererPicker = Platform.OS === 'web' ? (
     <View style={[styles.rendererPicker, { top: insets.top + 46 }]}>
       <Text style={styles.rendererPickerLabel}>3D renderer</Text>
-      {(['filament', 'threejs'] as const).map((backend) => (
-        <Pressable
-          key={backend}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: rendererBackend === backend }}
-          accessibilityLabel={backend === 'filament' ? 'Filament renderer' : 'Three.js renderer'}
-          onPress={() => setRendererBackend(backend)}
-          style={[styles.rendererOption, rendererBackend === backend && styles.rendererOptionSelected]}
-        >
-          <Text style={styles.rendererOptionText}>{backend === 'filament' ? 'Filament' : 'Three.js'}</Text>
-        </Pressable>
-      ))}
+      <View style={styles.rendererOptions}>
+        {(['filament', 'threejs'] as const).map((backend) => (
+          <Pressable
+            key={backend}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: rendererBackend === backend }}
+            accessibilityLabel={backend === 'filament' ? 'Filament renderer' : 'Three.js renderer'}
+            onPress={() => setRendererBackend(backend)}
+            style={[styles.rendererOption, rendererBackend === backend && styles.rendererOptionSelected]}
+          >
+            <Text style={styles.rendererOptionText}>{backend === 'filament' ? 'Filament' : 'Three.js'}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={styles.rendererHint}>
+        Desktop Chrome checks: Three.js showed the board sooner in RN Web (~155 ms vs ~254 ms); Filament used less whole-page JS heap (~35 MB vs ~72 MB). Both ran near 60 fps; GPU/Wasm memory and mobile performance were not measured.
+      </Text>
     </View>
   ) : null;
 
@@ -238,15 +243,17 @@ const styles = StyleSheet.create({
   rendererPicker: {
     position: 'absolute',
     right: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     gap: 4,
-    padding: 4,
-    borderRadius: 18,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    padding: 6,
+    maxWidth: '82%',
+    borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.65)',
     zIndex: 6,
   },
   rendererPickerLabel: { color: '#fff', fontSize: 11, marginHorizontal: 4 },
+  rendererOptions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  rendererHint: { color: '#fff', fontSize: 9, lineHeight: 12, textAlign: 'right', maxWidth: 260 },
   rendererOption: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 14 },
   rendererOptionSelected: { backgroundColor: '#fff' },
   rendererOptionText: { color: '#fff', fontSize: 12, fontWeight: '600' },
