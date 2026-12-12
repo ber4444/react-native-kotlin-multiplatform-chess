@@ -41,12 +41,22 @@ kotlin {
 rootProject.plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
     rootProject.the<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension>().apply {
         // mocha pins ^6.0.2. Code injection via RegExp.flags / Date.toISOString
-        // (GHSA-5c6j-r48x-rmvq, fixed in 7.0.3) and GHSA-qj8w-gfj5-8c6v (fixed in 7.0.5).
-        resolution("serialize-javascript", "7.0.5")
+        // (GHSA-5c6j-r48x-rmvq, fixed in 7.0.3), GHSA-qj8w-gfj5-8c6v (fixed in 7.0.5) and XSS via an
+        // unescaped </script at the end of a serialized function (GHSA-m5mm-p8h7-m29v, fixed in 7.1.3).
+        resolution("serialize-javascript", "7.1.3")
         // mocha pins ^7.0.0 and jsdiff never patched the 7.x line. ReDoS in parsePatch/applyPatch
         // (GHSA-73rr-hh4g-fpgx, fixed in 8.0.3). mocha only calls diffLines/diffWordsWithSpace/
         // createPatch for assertion output, all unchanged across the 7 -> 8 major.
         resolution("diff", "8.0.4")
+        // mocha pins ^10.4.5 and no glob release below 14.0.6 is patched for an ignore-pattern bypass
+        // (GHSA-c6wh-w8c3-cv3g) and an AbortSignal bypass (GHSA-3g3m-2fjr-6pw4). mocha only calls
+        // glob.sync / glob.hasMagic / new glob.Glob, all still exported by glob 14. glob 14 also drops
+        // foreground-child, which removes the vulnerable cross-spawn 7.0.x from the tree entirely.
+        resolution("glob", "14.0.6")
+        // mocha pins ^9.0.5 and glob 14 needs ^11.0.5. Globparts DoS (GHSA-g3hv-75wg-m249, fixed in
+        // 11.0.1) and escape() mismatch (GHSA-c859-jr93-m5j4, fixed in 11.0.8). mocha only uses the
+        // named `minimatch` export, unchanged across 9 -> 11.
+        resolution("minimatch", "11.0.8")
     }
 }
 
