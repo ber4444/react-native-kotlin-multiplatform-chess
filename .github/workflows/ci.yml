@@ -92,23 +92,11 @@ jobs:
         with:
           name: on-device-ai-js
           path: my-app/src/generated/on-device-ai
-      # Use the Compose renderer PR branch while it exists; once that PR is merged and its branch
-      # deleted, fall back to main so this workflow needs no edit.
-      - name: Pick compose-multiplatform-chess ref
-        id: compose-ref
-        shell: bash
-        run: |
-          branch=codex/wasm-threejs-compose-webgl
-          if git ls-remote --exit-code --heads https://github.com/ber4444/compose-multiplatform-chess.git "$branch" >/dev/null; then
-            echo "ref=$branch" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=main" >> "$GITHUB_OUTPUT"
-          fi
       - name: Checkout compose-multiplatform-chess for assets
         uses: actions/checkout@v7
         with:
           repository: ber4444/compose-multiplatform-chess
-          ref: ${{ steps.compose-ref.outputs.ref }}
+          ref: main
           path: compose-multiplatform-chess
       - name: Generate 3D assets (split glb + piece paths)
         working-directory: my-app
@@ -180,23 +168,11 @@ jobs:
         with:
           name: on-device-ai-js
           path: my-app/src/generated/on-device-ai
-      # Use the Compose renderer PR branch while it exists; once that PR is merged and its branch
-      # deleted, fall back to main so this workflow needs no edit.
-      - name: Pick compose-multiplatform-chess ref
-        id: compose-ref
-        shell: bash
-        run: |
-          branch=codex/wasm-threejs-compose-webgl
-          if git ls-remote --exit-code --heads https://github.com/ber4444/compose-multiplatform-chess.git "$branch" >/dev/null; then
-            echo "ref=$branch" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=main" >> "$GITHUB_OUTPUT"
-          fi
       - name: Checkout compose-multiplatform-chess for assets
         uses: actions/checkout@v7
         with:
           repository: ber4444/compose-multiplatform-chess
-          ref: ${{ steps.compose-ref.outputs.ref }}
+          ref: main
           path: compose-multiplatform-chess
       - name: Generate 3D assets
         working-directory: my-app
@@ -261,23 +237,11 @@ jobs:
         with:
           name: on-device-ai-js
           path: my-app/src/generated/on-device-ai
-      # Use the Compose renderer PR branch while it exists; once that PR is merged and its branch
-      # deleted, fall back to main so this workflow needs no edit.
-      - name: Pick compose-multiplatform-chess ref
-        id: compose-ref
-        shell: bash
-        run: |
-          branch=codex/wasm-threejs-compose-webgl
-          if git ls-remote --exit-code --heads https://github.com/ber4444/compose-multiplatform-chess.git "$branch" >/dev/null; then
-            echo "ref=$branch" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=main" >> "$GITHUB_OUTPUT"
-          fi
       - name: Checkout compose-multiplatform-chess for assets
         uses: actions/checkout@v7
         with:
           repository: ber4444/compose-multiplatform-chess
-          ref: ${{ steps.compose-ref.outputs.ref }}
+          ref: main
           path: compose-multiplatform-chess
       - name: Generate 3D assets
         working-directory: my-app

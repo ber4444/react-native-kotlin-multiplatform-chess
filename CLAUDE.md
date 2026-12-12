@@ -1,5 +1,9 @@
 # React Native + Kotlin Multiplatform Chess
 
+A React Native port of `ber4444/compose-multiplatform-chess`: all game logic comes from that repo's
+published Kotlin artifacts, compiled to JS. [docs/architecture.md](docs/architecture.md) has the
+system diagram, directory layout, renderers, Stockfish per platform and asset generation.
+
 ## Architecture & Project Structure
 
 - **Monorepo Structure**:
@@ -9,12 +13,17 @@
       published **`@ber4444/chess-three-renderer`** library (GitHub Packages); Filament glue and KTX
       assets are generated from the Compose Wasm renderer by `npm run prepare:assets`. Native mobile
       stays on React Native Filament.
-    - TypeScript typed gateways in `src/chess-core/` and `src/on-device-ai/` consume generated Kotlin/JS bundles.
+    - TypeScript typed gateways in `src/chess-core/` and `src/on-device-ai/` only re-export the generated Kotlin/JS types in `src/generated/` (gitignored). To change the TS API, change the Kotlin `@JsExport` facade and rerun `npm run build:core`; never hand-edit generated types.
+    - Camera, zoom and tap picking go through the Kotlin core (`OrbitCameraController`, `BoardRayPicker`); no renderer raycasts or animates on its own.
+    - Native Filament pieces are positioned with `TransformManager.setTransform` (absolute), not `<ModelInstance>` transform props, which accumulate. Read the header comment in `my-app/src/components/chess/Board3D.tsx` before touching it.
+    - `my-app/electron/` holds the Electron main process and its Stockfish bridge.
   - `chess-core/`: Thin Kotlin/JS (IR) wrapper around the published Maven artifact `io.github.ber4444:chess-core`.
     - Exposes `@JsExport` facade (`ChessSession.kt`, `JsChessEngineAdapter.kt`).
     - Generates TypeScript definitions (`chess-core.d.ts`) via Gradle `copyJsToApp`.
   - `on-device-ai/`: Kotlin/JS consumer and wrapper for `io.github.ber4444:ondeviceai` and `io.github.ber4444:coachapi`.
-    - Exposes `@JsExport` facade (`OnDeviceAiSession.kt`) and generates definitions via Gradle `copyJsToApp`.
+    - Exposes `@JsExport` facade (`OnDeviceAiSession.kt`) and generates definitions via Gradle `copyJsToApp`. No screen uses it yet.
+- **Pinned upstream versions**: `chessCoreVersion` in `chess-core/gradle.properties`, `onDeviceAiVersion` / `coachApiVersion` in `on-device-ai/gradle.properties`, and `@ber4444/chess-three-renderer` in `my-app/package.json`. Bump these to pick up changes from the Compose repo.
+- **Opponent**: Stockfish on Electron (system `stockfish` through `child_process`) and Android (`modules/stockfish`, vendored `libstockfish.so`). Web and iOS play the Kotlin core's `pickMoveCPU` fallback (issues #32, #33). Maia-3, saved games, hints, Settings and the AI coach exist only in the Compose app.
 
 ## Continuous Native Generation (CNG) & Native Code
 
@@ -36,11 +45,14 @@ Run from `my-app/`:
 ```bash
 npm install                     # Install dependencies
 npm run build:core              # Compile chess-core & on-device-ai Kotlin/JS into src/generated/
-npm run prepare:assets          # Split chess.glb + convert piece SVGs
+npm run prepare:assets          # Split chess.glb, convert piece SVGs, generate Filament web assets (needs COMPOSE_CHESS_PATH)
 npm run typecheck               # Run TypeScript check (tsc --noEmit)
 npm run lint                    # Run ESLint (expo lint)
 npm run web                     # Start Expo web development server
-npm run desktop                 # Run Electron desktop app
+npm start                       # Serve JS to an installed dev client
+npm run build:web               # Export the web build to dist-web/
+npm run build:desktop           # Export the web build, then launch it in Electron
+npm run desktop                 # Launch Electron on an existing dist-web/ (no export)
 npm run android                 # Build and run Android development build
 npm run ios                     # Build and run iOS development build
 ```
@@ -51,13 +63,28 @@ cd chess-core && ./gradlew jsNodeTest      # chess-core Kotlin/JS tests
 cd on-device-ai && ./gradlew jsNodeTest    # on-device-ai Kotlin/JS tests
 ```
 
+`build:core` and `prepare:assets` write files that aren't committed; run both once after cloning.
+Toolchain: Node.js 20+ (CI uses 22) and JDK 21.
+
 > **Note on GitHub Packages**: Building `chess-core` and `on-device-ai`, and installing the
 > `@ber4444/chess-three-renderer` npm package, require a GitHub PAT with `read:packages`
-> permission. CI uses the `CHESS_PACKAGES_TOKEN` secret; locally, set it for npm, set
-> `COMPOSE_CHESS_PATH` for `npm run prepare:assets`, and use
-> `GITHUB_PACKAGES_TOKEN` / `gpr.key` for Gradle.
+> permission, even though the packages are public. npm reads it from `CHESS_PACKAGES_TOKEN`
+> (`my-app/.npmrc`); Gradle reads `gpr.user` / `gpr.key` from `~/.gradle/gradle.properties`, or
+> the `GITHUB_ACTOR` and `GITHUB_PACKAGES_TOKEN` environment variables. CI uses the
+> `CHESS_PACKAGES_TOKEN` secret. `npm run prepare:assets` also needs `COMPOSE_CHESS_PATH` pointing
+> at a compose-multiplatform-chess checkout, e.g.
+> `COMPOSE_CHESS_PATH=../compose-multiplatform-chess npm run prepare:assets`; rerun it when
+> `chess.glb` or the piece drawables change.
+
+## CI
+
+`.github/workflows/ci.yml` runs on pushes and PRs to `main`: `jsNodeTest copyJsToApp` for both
+Kotlin wrappers; `npm ci`, `prepare:assets`, `typecheck`, `lint` and `build:web` for the app; a
+syntax check of the Electron scripts; `expo prebuild` plus an unsigned `xcodebuild` for iOS; and
+`expo prebuild` plus `./gradlew assembleDebug` (arm64-v8a) for Android. `codeql.yml` runs code
+scanning.
 
 ## Dependency & Security Management
 
 - When adding or upgrading npm dependencies in `my-app`, ensure compatibility with Expo SDK 56 and React Native 0.85.
-- For Kotlin/JS lockfiles (`kotlin-js-store/yarn.lock`), update via Gradle (`./gradlew kotlinUpgradeYarnLock`) or declare Yarn resolutions in `build.gradle.kts`.
+- For Kotlin/JS lockfiles (`chess-core/kotlin-js-store/yarn.lock` and `on-device-ai/kotlin-js-store/yarn.lock`), update via Gradle (`./gradlew kotlinUpgradeYarnLock`) or declare Yarn resolutions in `build.gradle.kts`.
