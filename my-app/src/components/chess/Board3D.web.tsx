@@ -56,18 +56,31 @@ export function Board3D({ session, snapshot, onSquareTapped, rendererBackend = '
   useEffect(() => {
     let disposed = false;
     let detachGestures: (() => void) | null = null;
+    let resizeObserver: ResizeObserver | null = null;
     const renderer = createBoardRenderer(rendererBackend);
     rendererRef.current = renderer;
 
     const host = document.getElementById(CONTAINER_ID);
     if (!host) return;
 
+    // The renderers never size their canvas on their own, so the host follows its
+    // box for the renderer's whole life, not just at init: without this, resizing
+    // the window stretches the first frame's backing store over the new box, and
+    // taps are picked with the old aspect.
+    const fitToHost = () => {
+      const rect = host.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return;
+      // Camera first, so a renderer that draws inside resize() uses the new aspect.
+      session.cameraResize(rect.width / rect.height);
+      pushSceneAndCamera(renderer, session);
+      renderer.resize(Math.round(rect.width), Math.round(rect.height));
+    };
+
     renderer.init(host).then((ok) => {
       if (disposed || !ok) return;
-      const rect = host.getBoundingClientRect();
-      renderer.resize(Math.max(1, Math.round(rect.width)), Math.max(1, Math.round(rect.height)));
-      session.cameraResize(rect.width / Math.max(1, rect.height));
-      pushSceneAndCamera(renderer, session);
+      fitToHost();
+      resizeObserver = new ResizeObserver(fitToHost);
+      resizeObserver.observe(host);
       detachGestures = attachGestureHandlers(
         host,
         session,
@@ -80,6 +93,7 @@ export function Board3D({ session, snapshot, onSquareTapped, rendererBackend = '
 
     return () => {
       disposed = true;
+      resizeObserver?.disconnect();
       detachGestures?.();
       renderer.dispose();
       rendererRef.current = null;

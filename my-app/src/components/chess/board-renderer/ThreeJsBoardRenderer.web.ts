@@ -46,7 +46,9 @@ export class ThreeJsBoardRenderer implements BoardRenderer {
       const { createChess3DRenderer } = await import('@ber4444/chess-three-renderer');
       handle = createChess3DRenderer({
         quality: 'balanced',
-        onContextRestored: () => this.scheduleRender(),
+        // Frames the host did not ask for: the skybox arrived, the context came back,
+        // or the quality profile stepped down.
+        onInvalidate: () => this.scheduleRender(),
       });
       // The host owns the canvas backing size; the renderer only sizes its own targets.
       const size = this.backingSize(container.clientWidth, container.clientHeight);
@@ -88,12 +90,17 @@ export class ThreeJsBoardRenderer implements BoardRenderer {
 
   resize(w: number, h: number): void {
     const size = this.backingSize(w, h);
-    if (this.canvas && (this.canvas.width !== size.width || this.canvas.height !== size.height)) {
-      this.canvas.width = size.width;
-      this.canvas.height = size.height;
+    const canvas = this.canvas;
+    const changed = !!canvas && (canvas.width !== size.width || canvas.height !== size.height);
+    if (canvas && changed) {
+      canvas.width = size.width;
+      canvas.height = size.height;
     }
     this.handle?.resize(size.width, size.height);
-    this.scheduleRender();
+    // Assigning the backing size clears the canvas. Draw now rather than on the next
+    // animation frame, or a live window resize flashes an empty frame.
+    if (changed) this.renderNow();
+    else this.scheduleRender();
   }
 
   dispose(): void {
@@ -111,6 +118,12 @@ export class ThreeJsBoardRenderer implements BoardRenderer {
       width: Math.max(1, Math.round(width * scale)),
       height: Math.max(1, Math.round(height * scale)),
     };
+  }
+
+  private renderNow() {
+    if (this.animationFrame !== null) cancelAnimationFrame(this.animationFrame);
+    this.animationFrame = null;
+    this.handle?.render();
   }
 
   private scheduleRender() {

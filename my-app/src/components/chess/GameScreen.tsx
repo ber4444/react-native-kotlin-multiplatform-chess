@@ -84,12 +84,13 @@ export function GameScreen() {
   const rendererPicker = Platform.OS === 'web' ? (
     <View style={[styles.rendererPicker, { top: insets.top + 46 }]}>
       <Text style={styles.rendererPickerLabel}>3D renderer</Text>
-      <View style={styles.rendererOptions}>
+      <View style={styles.rendererOptions} accessibilityRole="radiogroup" accessibilityLabel="3D renderer">
         {(['filament', 'threejs'] as const).map((backend) => (
           <Pressable
             key={backend}
             accessibilityRole="radio"
-            accessibilityState={{ checked: rendererBackend === backend }}
+            // react-native-web 0.21 ignores accessibilityState; aria-checked is what reaches the DOM.
+            aria-checked={rendererBackend === backend}
             accessibilityLabel={backend === 'filament' ? 'Filament renderer' : 'Three.js renderer'}
             onPress={() => setRendererBackend(backend)}
             style={[styles.rendererOption, rendererBackend === backend && styles.rendererOptionSelected]}

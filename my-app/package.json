@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "dependencies": {
     "@expo/ui": "~56.0.18",
-    "@ber4444/chess-three-renderer": "0.1.0",
+    "@ber4444/chess-three-renderer": "0.2.0",
     "expo": "~56.0.12",
     "expo-build-properties": "~56.0.26",
     "expo-constants": "~56.0.18",
