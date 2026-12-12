@@ -36,7 +36,7 @@ Run from `my-app/`:
 ```bash
 npm install                     # Install dependencies
 npm run build:core              # Compile chess-core & on-device-ai Kotlin/JS into src/generated/
-npm run prepare:assets          # Split chess.glb + convert piece SVGs
+npm run prepare:assets          # Split chess.glb, convert piece SVGs, generate Filament web assets (needs COMPOSE_CHESS_PATH)
 npm run typecheck               # Run TypeScript check (tsc --noEmit)
 npm run lint                    # Run ESLint (expo lint)
 npm run web                     # Start Expo web development server
