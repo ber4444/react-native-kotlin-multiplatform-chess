@@ -54,9 +54,10 @@ rootProject.plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlu
         // foreground-child, which removes the vulnerable cross-spawn 7.0.x from the tree entirely.
         resolution("glob", "14.0.6")
         // mocha pins ^9.0.5 and glob 14 needs ^11.0.5. Globparts DoS (GHSA-g3hv-75wg-m249, fixed in
-        // 11.0.1) and escape() mismatch (GHSA-c859-jr93-m5j4, fixed in 11.0.8). mocha only uses the
-        // named `minimatch` export, unchanged across 9 -> 11.
-        resolution("minimatch", "11.0.8")
+        // 11.0.1), escape() mismatch (GHSA-c859-jr93-m5j4, fixed in 11.0.8) and a shared matcher cache
+        // bypass (GHSA-3924-r96c-gp9w, fixed in 11.0.10). mocha only uses the named `minimatch` export,
+        // unchanged across 9 -> 11.
+        resolution("minimatch", "11.0.12")
     }
 }
 
