@@ -13,6 +13,7 @@ import type { ChessSession, ChessSnapshot } from '@/chess-core';
 import { ChessLoader } from './ChessLoader';
 import { createBoardRenderer } from './board-renderer/createBoardRenderer.web';
 import type { BoardRenderer, BoardRendererBackend } from './board-renderer/BoardRenderer';
+import { watchDevicePixelRatio } from './watchDevicePixelRatio';
 interface Board3DProps {
   session: ChessSession;
   snapshot: ChessSnapshot;
@@ -57,6 +58,7 @@ export function Board3D({ session, snapshot, onSquareTapped, rendererBackend = '
     let disposed = false;
     let detachGestures: (() => void) | null = null;
     let resizeObserver: ResizeObserver | null = null;
+    let stopWatchingPixelRatio: (() => void) | null = null;
     const renderer = createBoardRenderer(rendererBackend);
     rendererRef.current = renderer;
 
@@ -81,6 +83,9 @@ export function Board3D({ session, snapshot, onSquareTapped, rendererBackend = '
       fitToHost();
       resizeObserver = new ResizeObserver(fitToHost);
       resizeObserver.observe(host);
+      // Moving to a display with another pixel ratio leaves the CSS box as it is, so
+      // the observer stays quiet; refit so the backing store matches the new ratio.
+      stopWatchingPixelRatio = watchDevicePixelRatio(window, fitToHost);
       detachGestures = attachGestureHandlers(
         host,
         session,
@@ -94,6 +99,7 @@ export function Board3D({ session, snapshot, onSquareTapped, rendererBackend = '
     return () => {
       disposed = true;
       resizeObserver?.disconnect();
+      stopWatchingPixelRatio?.();
       detachGestures?.();
       renderer.dispose();
       rendererRef.current = null;
