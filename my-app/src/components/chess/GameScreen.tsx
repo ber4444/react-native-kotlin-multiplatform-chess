@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { parseLegalMoves } from '@/chess-core';
 import { STRINGS } from '@/constants/chessStrings';
 import { useChessTheme } from '@/constants/chessTheme';
 import { getChessSession, useChessSnapshot } from '@/hooks/useChessSession';
@@ -27,6 +28,7 @@ import { PromotionDialog } from './PromotionDialog';
 
 // The 3D board is mounted only when enabled; web/Electron can choose its GPU backend.
 import { Board3D } from './Board3D';
+import { resolveBoardTap } from './boardTap';
 import type { BoardRendererBackend } from './board-renderer/BoardRenderer';
 
 type WidthClass = 'Compact' | 'Medium' | 'Expanded';
@@ -125,12 +127,19 @@ export function GameScreen() {
             snapshot={snapshot}
             rendererBackend={rendererBackend}
             onSquareTapped={(row, col) => {
-              if (snapshot.animating || snapshot.turn !== 'WHITE') return;
-              if (snapshot.hasSelection) {
-                session.playerMove(snapshot.selectedRow, snapshot.selectedCol, row, col);
-                session.clearSelection();
-              } else {
-                session.selectSquare(row, col);
+              const action = resolveBoardTap(snapshot, parseLegalMoves(snapshot), row, col);
+              switch (action.kind) {
+                case 'select':
+                  onSelectSquare(action.row, action.col);
+                  break;
+                case 'move':
+                  onMoveTo(action.row, action.col);
+                  break;
+                case 'clearSelection':
+                  session.clearSelection();
+                  break;
+                case 'ignore':
+                  break;
               }
             }}
           />
