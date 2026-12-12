@@ -63,6 +63,8 @@ jobs:
       - name: Install dependencies
         working-directory: my-app
         run: npm ci
+        env:
+          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
 
       - uses: actions/setup-java@v5
         with:

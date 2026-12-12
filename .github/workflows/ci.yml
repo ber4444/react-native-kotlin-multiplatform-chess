@@ -80,6 +80,8 @@ jobs:
       - name: Install dependencies
         working-directory: my-app
         run: npm ci
+        env:
+          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
       - name: Download chess-core JS
         uses: actions/download-artifact@v8
         with:
@@ -90,10 +92,23 @@ jobs:
         with:
           name: on-device-ai-js
           path: my-app/src/generated/on-device-ai
+      # Use the Compose renderer PR branch while it exists; once that PR is merged and its branch
+      # deleted, fall back to main so this workflow needs no edit.
+      - name: Pick compose-multiplatform-chess ref
+        id: compose-ref
+        shell: bash
+        run: |
+          branch=codex/wasm-threejs-compose-webgl
+          if git ls-remote --exit-code --heads https://github.com/ber4444/compose-multiplatform-chess.git "$branch" >/dev/null; then
+            echo "ref=$branch" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
       - name: Checkout compose-multiplatform-chess for assets
         uses: actions/checkout@v7
         with:
           repository: ber4444/compose-multiplatform-chess
+          ref: ${{ steps.compose-ref.outputs.ref }}
           path: compose-multiplatform-chess
       - name: Generate 3D assets (split glb + piece paths)
         working-directory: my-app
@@ -125,6 +140,8 @@ jobs:
       - name: Install dependencies
         working-directory: my-app
         run: npm ci
+        env:
+          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
       - name: Syntax-check Electron scripts
         working-directory: my-app
         run: node --check electron/main.cjs && node --check electron/preload.cjs
@@ -151,6 +168,8 @@ jobs:
       - name: Install Node dependencies
         working-directory: my-app
         run: npm ci
+        env:
+          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
       - name: Download chess-core JS
         uses: actions/download-artifact@v8
         with:
@@ -161,10 +180,23 @@ jobs:
         with:
           name: on-device-ai-js
           path: my-app/src/generated/on-device-ai
+      # Use the Compose renderer PR branch while it exists; once that PR is merged and its branch
+      # deleted, fall back to main so this workflow needs no edit.
+      - name: Pick compose-multiplatform-chess ref
+        id: compose-ref
+        shell: bash
+        run: |
+          branch=codex/wasm-threejs-compose-webgl
+          if git ls-remote --exit-code --heads https://github.com/ber4444/compose-multiplatform-chess.git "$branch" >/dev/null; then
+            echo "ref=$branch" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
       - name: Checkout compose-multiplatform-chess for assets
         uses: actions/checkout@v7
         with:
           repository: ber4444/compose-multiplatform-chess
+          ref: ${{ steps.compose-ref.outputs.ref }}
           path: compose-multiplatform-chess
       - name: Generate 3D assets
         working-directory: my-app
@@ -217,6 +249,8 @@ jobs:
       - name: Install Node dependencies
         working-directory: my-app
         run: npm ci
+        env:
+          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
       - name: Download chess-core JS
         uses: actions/download-artifact@v8
         with:
@@ -227,10 +261,23 @@ jobs:
         with:
           name: on-device-ai-js
           path: my-app/src/generated/on-device-ai
+      # Use the Compose renderer PR branch while it exists; once that PR is merged and its branch
+      # deleted, fall back to main so this workflow needs no edit.
+      - name: Pick compose-multiplatform-chess ref
+        id: compose-ref
+        shell: bash
+        run: |
+          branch=codex/wasm-threejs-compose-webgl
+          if git ls-remote --exit-code --heads https://github.com/ber4444/compose-multiplatform-chess.git "$branch" >/dev/null; then
+            echo "ref=$branch" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
       - name: Checkout compose-multiplatform-chess for assets
         uses: actions/checkout@v7
         with:
           repository: ber4444/compose-multiplatform-chess
+          ref: ${{ steps.compose-ref.outputs.ref }}
           path: compose-multiplatform-chess
       - name: Generate 3D assets
         working-directory: my-app

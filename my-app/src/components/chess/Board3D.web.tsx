@@ -12,11 +12,12 @@ import type { ChessSession, ChessSnapshot } from '@/chess-core';
 
 import { ChessLoader } from './ChessLoader';
 import { createBoardRenderer } from './board-renderer/createBoardRenderer.web';
-import type { BoardRenderer } from './board-renderer/BoardRenderer';
+import type { BoardRenderer, BoardRendererBackend } from './board-renderer/BoardRenderer';
 interface Board3DProps {
   session: ChessSession;
   snapshot: ChessSnapshot;
   onSquareTapped: (row: number, col: number) => void;
+  rendererBackend?: BoardRendererBackend;
 }
 
 const CONTAINER_ID = 'chess-3d-canvas-host';
@@ -39,7 +40,7 @@ function pushSceneAndCamera(renderer: BoardRenderer, session: ChessSession) {
   renderer.setCamera(projectionCamera(session));
 }
 
-export function Board3D({ session, snapshot, onSquareTapped }: Board3DProps) {
+export function Board3D({ session, snapshot, onSquareTapped, rendererBackend = 'threejs' }: Board3DProps) {
   const [ready, setReady] = useState(false);
   const readyRef = useRef(false);
   const rendererRef = useRef<BoardRenderer | null>(null);
@@ -55,18 +56,31 @@ export function Board3D({ session, snapshot, onSquareTapped }: Board3DProps) {
   useEffect(() => {
     let disposed = false;
     let detachGestures: (() => void) | null = null;
-    const renderer = createBoardRenderer();
+    let resizeObserver: ResizeObserver | null = null;
+    const renderer = createBoardRenderer(rendererBackend);
     rendererRef.current = renderer;
 
     const host = document.getElementById(CONTAINER_ID);
     if (!host) return;
 
+    // The renderers never size their canvas on their own, so the host follows its
+    // box for the renderer's whole life, not just at init: without this, resizing
+    // the window stretches the first frame's backing store over the new box, and
+    // taps are picked with the old aspect.
+    const fitToHost = () => {
+      const rect = host.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return;
+      // Camera first, so a renderer that draws inside resize() uses the new aspect.
+      session.cameraResize(rect.width / rect.height);
+      pushSceneAndCamera(renderer, session);
+      renderer.resize(Math.round(rect.width), Math.round(rect.height));
+    };
+
     renderer.init(host).then((ok) => {
       if (disposed || !ok) return;
-      const rect = host.getBoundingClientRect();
-      renderer.resize(Math.max(1, Math.round(rect.width)), Math.max(1, Math.round(rect.height)));
-      session.cameraResize(rect.width / Math.max(1, rect.height));
-      pushSceneAndCamera(renderer, session);
+      fitToHost();
+      resizeObserver = new ResizeObserver(fitToHost);
+      resizeObserver.observe(host);
       detachGestures = attachGestureHandlers(
         host,
         session,
@@ -79,6 +93,7 @@ export function Board3D({ session, snapshot, onSquareTapped }: Board3DProps) {
 
     return () => {
       disposed = true;
+      resizeObserver?.disconnect();
       detachGestures?.();
       renderer.dispose();
       rendererRef.current = null;
@@ -86,7 +101,7 @@ export function Board3D({ session, snapshot, onSquareTapped }: Board3DProps) {
       setReady(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [rendererBackend]);
 
   // Push scene + camera on every snapshot change.
   useEffect(() => {

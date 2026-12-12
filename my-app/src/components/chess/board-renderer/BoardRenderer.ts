@@ -1,5 +1,5 @@
 // Backend-neutral 3D board seam (plan §6). One active implementation:
-//   - ThreeJsBoardRenderer (web/Electron) — wraps window.chess3d
+//   - ThreeJsBoardRenderer (web/Electron) — adapts the local Three.js package
 // The native iOS/Android path renders directly as a React component (<Board3D/>)
 // rather than through this imperative interface.
 //
@@ -13,6 +13,8 @@ export interface SelectedSquare {
   row: number;
   col: number;
 }
+
+export type BoardRendererBackend = 'filament' | 'threejs';
 
 export interface BoardRenderer {
   /**
