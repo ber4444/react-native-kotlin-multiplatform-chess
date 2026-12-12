@@ -89,12 +89,14 @@ export function GameScreen() {
           <Pressable
             key={backend}
             accessibilityRole="radio"
-            accessibilityState={{ selected: rendererBackend === backend }}
+            accessibilityState={{ checked: rendererBackend === backend }}
             accessibilityLabel={backend === 'filament' ? 'Filament renderer' : 'Three.js renderer'}
             onPress={() => setRendererBackend(backend)}
             style={[styles.rendererOption, rendererBackend === backend && styles.rendererOptionSelected]}
           >
-            <Text style={styles.rendererOptionText}>{backend === 'filament' ? 'Filament' : 'Three.js'}</Text>
+            <Text style={[styles.rendererOptionText, rendererBackend === backend && styles.rendererOptionTextSelected]}>
+              {backend === 'filament' ? 'Filament' : 'Three.js'}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -257,6 +259,8 @@ const styles = StyleSheet.create({
   rendererOption: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 14 },
   rendererOptionSelected: { backgroundColor: '#fff' },
   rendererOptionText: { color: '#fff', fontSize: 12, fontWeight: '600' },
+  // The selected pill is white, so its label needs a dark colour to stay readable.
+  rendererOptionTextSelected: { color: '#111' },
   toggleWrap2D: {
     position: 'absolute',
     top: 8,

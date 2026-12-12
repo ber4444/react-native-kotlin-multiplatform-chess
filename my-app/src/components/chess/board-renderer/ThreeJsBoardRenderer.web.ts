@@ -48,7 +48,10 @@ export class ThreeJsBoardRenderer implements BoardRenderer {
         quality: 'balanced',
         onContextRestored: () => this.scheduleRender(),
       });
+      // The host owns the canvas backing size; the renderer only sizes its own targets.
       const size = this.backingSize(container.clientWidth, container.clientHeight);
+      canvas.width = size.width;
+      canvas.height = size.height;
       if (!(await handle.init(canvas, context, size.width, size.height))) {
         handle.dispose();
         canvas.remove();
@@ -85,6 +88,10 @@ export class ThreeJsBoardRenderer implements BoardRenderer {
 
   resize(w: number, h: number): void {
     const size = this.backingSize(w, h);
+    if (this.canvas && (this.canvas.width !== size.width || this.canvas.height !== size.height)) {
+      this.canvas.width = size.width;
+      this.canvas.height = size.height;
+    }
     this.handle?.resize(size.width, size.height);
     this.scheduleRender();
   }
