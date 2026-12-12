@@ -109,6 +109,9 @@ jobs:
       - name: Lint
         working-directory: my-app
         run: npm run lint
+      - name: Unit tests
+        working-directory: my-app
+        run: npm test
       - name: Build web bundle
         working-directory: my-app
         run: npm run build:web
