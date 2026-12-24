@@ -6,23 +6,22 @@ December 23 and 24, 2026, with the 3D board on and Compose's AI features off. Va
 
 ## Android
 
-Release builds on a Pixel 7a (Android 17), in landscape.
+Release builds on a Pixel 7a (Android 17). The board was rotated in landscape.
 
 | | React Native | Compose |
 |---|---|---|
 | Cold start, first frame | 0.50 s | **0.12 s** |
 | Cold start, 3D board visible | 0.92 s | **0.45 s** |
-| Memory (PSS) | 589 MB | **421 MB** |
-| CPU, board untouched (100% = one core) | 112% | **0%** |
-| CPU while rotating the board | **74%** | 126% |
-| Frame rate while rotating the board | 32 fps | **59 fps** |
-| GPU power, board untouched | 282 mW | **0 mW** |
-| GPU power while rotating the board | **215 mW** | 606 mW |
+| Memory (PSS) | 573 MB | **421 MB** |
+| CPU, board untouched (100% = one core) | 14% | **0%** |
+| CPU while rotating the board | 165% | **126%** |
+| GPU power, board untouched | 0 mW | 0 mW |
+| GPU power while rotating the board | **341 mW** | 606 mW |
 | App size, arm64 | 114 MB | **91 MB** |
 
-This app redraws the 3D board 60 times a second even when nothing moves; Compose draws only when something
-changes. Its lower CPU and GPU use while rotating comes with about half the frames. Stockfish is 65 MB of
-both app sizes.
+Both apps draw the 3D board only when something changes. This app's remaining 14% isn't drawing: about 8% is
+also there with the 2D board, and the rest is the 3D engine waking up on every screen refresh. Stockfish is
+65 MB of both app sizes.
 
 ## iOS
 
@@ -32,9 +31,9 @@ different numbers, so only compare the two columns.
 | | React Native | Compose |
 |---|---|---|
 | Cold start, 3D board visible | 2.6 s | **1.8 s** |
-| Memory | **207 MB** | 294 MB |
-| CPU, board untouched (100% = one core) | 21% | **0%** |
-| CPU while rotating the board | 24% | **8%** |
+| Memory | **210 MB** | 294 MB |
+| CPU, board untouched (100% = one core) | 1% | 0% |
+| CPU while rotating the board | 50% | **28%** |
 | App size, simulator build | **73 MB** | 161 MB |
 
 Both start times include about 1.5 s of blank launch screen. Compose includes Stockfish, whose data files
@@ -59,11 +58,13 @@ Stockfish adds 156 MB to both. Each app used its default renderer: Three.js here
 - This app was built from this branch, and Compose from its `main` branch at `448da2cc`. Compose's
   opponent was set to Stockfish instead of its default, Maia, which this app doesn't have.
 - The two apps took turns. Runs per app: 10 for the Android first frame, 5 for "board visible" on each
-  platform, 5 for the other Android rows, and 3 for memory, CPU and GPU on iOS and desktop.
+  platform, 5 for the other Android rows, 3 for memory, CPU and GPU on iOS and desktop, and 2 for CPU while
+  rotating on iOS.
 - "Visible" is when the middle of the screen matches its final picture. Android and iOS were timed from the
   first sign of launch in a screen recording, desktop from starting the process with snapshots the app took
   of its own window.
-- CPU and GPU were averaged over 8 to 10 seconds, untouched and then under the same steady drag.
+- CPU and GPU were averaged over 8 to 10 seconds, untouched and then under the same steady drag. On iOS the
+  drag was shorter, so its CPU use is over one second.
 - Both Android apps had their bundled baseline profiles installed. GPU power is the phone's own reading for
   the whole GPU.
 - The desktop apps ran unpackaged (Electron) and as the packaged app without code shrinking (Compose), so

@@ -33,12 +33,13 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import {
   FilamentScene,
   FilamentView,
-  DefaultLight,
+  Light,
   Camera,
-  Skybox,
-  EnvironmentalLight,
   ModelRenderer,
+  useBuffer,
   useModel,
+  useSkybox,
+  useWorkletEffect,
   useFilamentContext,
   getAssetFromModel,
 } from 'react-native-filament';
@@ -46,6 +47,8 @@ import {
 import type { Entity } from 'react-native-filament';
 
 import type { ChessSession, ChessSnapshot, PieceInstanceDto, CameraView } from '@/chess-core';
+
+import { SURFACE_SETTLE_FRAMES, useRenderOnDemand, type RequestRender } from './useRenderOnDemand';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const BOARD_GLB = require('../../../assets/3d/split/board.glb');
@@ -65,6 +68,8 @@ const PIECE_GLBS: Record<string, number> = {
 };
 const SKYBOX_KTX = require('../../../assets/3d/papermill_skybox.ktx');
 const IBL_KTX = require('../../../assets/3d/papermill_ibl.ktx');
+// Bundled with react-native-filament; <DefaultLight> uses it.
+const DEFAULT_IBL_KTX = { uri: 'RNF_default_env_ibl.ktx' };
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -217,10 +222,12 @@ function ModelPool({
   glb,
   instanceCount,
   slots,
+  requestRender,
 }: {
   glb: number;
   instanceCount: number;
   slots: (SlotTransform | null)[];
+  requestRender: RequestRender;
 }) {
   const model = useModel(glb, { instanceCount });
   const { transformManager, workletContext } = useFilamentContext();
@@ -277,7 +284,114 @@ function ModelPool({
       });
   }, [asset, slots, transformManager, workletContext]);
 
+  // After the effect above, so that its transforms are queued first.
+  useEffect(() => {
+    if (asset != null) requestRender();
+  }, [asset, slots, requestRender]);
+
   return model.state === 'loaded' ? <ModelRenderer model={model} /> : null;
+}
+
+// The next two do what the library's <Skybox> and <EnvironmentalLight> do. Those load their
+// files without reporting when they are done, and a render has to be requested at that point.
+function BoardSkybox({ requestRender }: { requestRender: RequestRender }) {
+  const texture = useBuffer({ source: SKYBOX_KTX, releaseOnUnmount: false });
+  return texture ? <LoadedSkybox texture={texture} requestRender={requestRender} /> : null;
+}
+
+function LoadedSkybox({
+  texture,
+  requestRender,
+}: {
+  texture: NonNullable<ReturnType<typeof useBuffer>>;
+  requestRender: RequestRender;
+}) {
+  useSkybox({ texture });
+  useEffect(() => requestRender(), [texture, requestRender]);
+  return null;
+}
+
+function BoardEnvironmentalLight({
+  source,
+  intensity,
+  irradianceBands,
+  requestRender,
+}: {
+  source: Parameters<typeof useBuffer>[0]['source'];
+  intensity: number;
+  irradianceBands?: number;
+  requestRender: RequestRender;
+}) {
+  const { engine } = useFilamentContext();
+  const buffer = useBuffer({ source, releaseOnUnmount: false });
+  useWorkletEffect(() => {
+    'worklet';
+    if (buffer == null) return;
+    engine.setIndirectLight(buffer, intensity, irradianceBands);
+    buffer.release();
+  });
+  useEffect(() => {
+    if (buffer != null) requestRender();
+  }, [buffer, requestRender]);
+  return null;
+}
+
+/** Everything inside the Filament view. Draws only while one of its inputs changes. */
+function BoardScene({
+  cam,
+  slotMap,
+  width,
+  height,
+}: {
+  cam: CameraView;
+  slotMap: Record<string, (SlotTransform | null)[]>;
+  width: number;
+  height: number;
+}) {
+  const requestRender = useRenderOnDemand();
+  const aspect = width / height;
+
+  // Effects of children run first, so <Camera> has already taken the new values.
+  useEffect(() => requestRender(), [cam, requestRender]);
+  useEffect(() => requestRender(SURFACE_SETTLE_FRAMES), [width, height, requestRender]);
+
+  return (
+    <>
+      <BoardSkybox requestRender={requestRender} />
+      <BoardEnvironmentalLight
+        source={IBL_KTX}
+        intensity={100000}
+        irradianceBands={3}
+        requestRender={requestRender}
+      />
+      {/* <DefaultLight>, with its environment map reporting back. */}
+      <BoardEnvironmentalLight source={DEFAULT_IBL_KTX} intensity={25_000} requestRender={requestRender} />
+      <Light type="directional" intensity={10_000} colorKelvin={6_500} castShadows={true} />
+      <ModelPool glb={BOARD_GLB} instanceCount={1} slots={BOARD_SLOTS} requestRender={requestRender} />
+      {PIECE_KEYS.map((key) => (
+        <ModelPool
+          key={key}
+          glb={PIECE_GLBS[key]}
+          instanceCount={POOL_SIZES[key]}
+          slots={slotMap[key]}
+          requestRender={requestRender}
+        />
+      ))}
+      {/* <Camera> sets its lens only when the native view's aspect ratio changes. If that
+          happens before React has the new window size, it keeps the old lens and the board
+          stays squished. The key gives every window shape a camera that sets its own. */}
+      <Camera
+        key={aspect}
+        cameraPosition={[cam.px, cam.py, cam.pz]}
+        cameraTarget={[cam.tx, cam.ty, cam.tz]}
+        cameraUp={[cam.ux, cam.uy, cam.uz]}
+        focalLengthInMillimeters={filamentFocalLength(aspect)}
+        aspect={aspect}
+        near={0.1}
+        far={100}
+      />
+    </>
+  );
 }
 
 export function Board3D({ session, snapshot, onSquareTapped }: Board3DProps) {
@@ -460,27 +574,7 @@ export function Board3D({ session, snapshot, onSquareTapped }: Board3DProps) {
       <View style={viewStyle}>
         <FilamentScene>
           <FilamentView style={viewStyle}>
-            <Skybox source={SKYBOX_KTX} />
-            <EnvironmentalLight source={IBL_KTX} intensity={100000} irradianceBands={3} />
-            <DefaultLight />
-            <ModelPool glb={BOARD_GLB} instanceCount={1} slots={BOARD_SLOTS} />
-            {PIECE_KEYS.map((key) => (
-              <ModelPool
-                key={key}
-                glb={PIECE_GLBS[key]}
-                instanceCount={POOL_SIZES[key]}
-                slots={slotMap[key]}
-              />
-            ))}
-            <Camera
-              cameraPosition={[cam.px, cam.py, cam.pz]}
-              cameraTarget={[cam.tx, cam.ty, cam.tz]}
-              cameraUp={[cam.ux, cam.uy, cam.uz]}
-              focalLengthInMillimeters={filamentFocalLength(screenWidth / screenHeight)}
-              aspect={screenWidth / screenHeight}
-              near={0.1}
-              far={100}
-            />
+            <BoardScene cam={cam} slotMap={slotMap} width={screenWidth} height={screenHeight} />
           </FilamentView>
         </FilamentScene>
       </View>
