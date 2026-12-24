@@ -9,7 +9,7 @@ game logic in Kotlin, compiled to JavaScript. It runs on iOS and Android nativel
 React Native Web, and on desktop (Linux, macOS, Windows) in Electron.
 
 **Play it in the browser: [react-native-chess-web.fly.dev](https://react-native-chess-web.fly.dev).**
-[Web benchmarks](docs/benchmarks.md) compare it with the Compose Multiplatform version.
+[Benchmarks](docs/benchmarks.md) compare it with the Compose Multiplatform version on Android, iOS, desktop and web.
 
 It is a port of [compose-multiplatform-chess](https://github.com/ber4444/compose-multiplatform-chess),
 and consumes that repository's published `io.github.ber4444:chess-core` artifact and
