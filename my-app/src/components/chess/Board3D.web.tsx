@@ -1,5 +1,5 @@
 // Web 3D board host. Owns the DOM surface + gestures; delegates rendering to the
-// BoardRenderer interface (plan §6) — ThreeJsBoardRenderer via createBoardRenderer.
+// BoardRenderer interface, which createBoardRenderer implements with Filament or Three.js.
 // On each snapshot we push setScene(currentScene()) + setCamera(currentCamera());
 // tap/drag/zoom forward into the Kotlin OrbitCameraController + BoardRayPicker so
 // 2D and 3D selection stay in sync.
@@ -10,10 +10,14 @@ import { StyleSheet, View } from 'react-native';
 import { CameraView } from '@/chess-core';
 import type { ChessSession, ChessSnapshot } from '@/chess-core';
 
+import { STRINGS } from '@/constants/chessStrings';
+
 import { ChessLoader } from './ChessLoader';
 import { createBoardRenderer } from './board-renderer/createBoardRenderer.web';
 import type { BoardRenderer, BoardRendererBackend } from './board-renderer/BoardRenderer';
+import { moveAnimationKey } from './moveAnimationKey';
 import { watchDevicePixelRatio } from './watchDevicePixelRatio';
+
 interface Board3DProps {
   session: ChessSession;
   snapshot: ChessSnapshot;
@@ -79,7 +83,12 @@ export function Board3D({ session, snapshot, onSquareTapped, rendererBackend = '
     };
 
     renderer.init(host).then((ok) => {
-      if (disposed || !ok) return;
+      if (disposed) return;
+      if (!ok) {
+        // No WebGL, or the Filament runtime didn't load: play on in 2D.
+        session.markBoard3DUnavailable();
+        return;
+      }
       fitToHost();
       resizeObserver = new ResizeObserver(fitToHost);
       resizeObserver.observe(host);
@@ -118,19 +127,19 @@ export function Board3D({ session, snapshot, onSquareTapped, rendererBackend = '
 
   // In 3D mode the animation "completes" once the encoded scene reaches its
   // resting state — mirror the wasm path's short delay before animationEnd().
+  const animationKey = moveAnimationKey(snapshot);
   useEffect(() => {
-    if (!snapshot.animating || !readyRef.current) return;
+    if (!animationKey || !ready) return;
     const id = setTimeout(() => session.animationEnd(), 60);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snapshot.animating]);
+  }, [animationKey, ready, session]);
 
   return (
     <View style={StyleSheet.absoluteFill}>
       <View id={CONTAINER_ID} style={StyleSheet.absoluteFill} />
       {!ready && (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <ChessLoader text="Loading 3D Engine" />
+          <ChessLoader text={STRINGS.loading_3d_engine} />
         </View>
       )}
     </View>

@@ -1,5 +1,6 @@
-// Backend-neutral 3D board seam (plan §6). One active implementation:
-//   - ThreeJsBoardRenderer (web/Electron) — adapts the local Three.js package
+// Backend-neutral 3D board seam for web and Electron, with two implementations:
+//   - ThreeJsBoardRenderer — adapts the @ber4444/chess-three-renderer package
+//   - FilamentWebBoardRenderer — adapts the Compose app's Filament Wasm renderer
 // The native iOS/Android path renders directly as a React component (<Board3D/>)
 // rather than through this imperative interface.
 //
@@ -21,7 +22,7 @@ export interface BoardRenderer {
    * Build the surface — `view` is the host element (a DOM HTMLElement on web;
    * unused on native where Filament renders into its own <FilamentView>). Resolves
    * true once the renderer can accept setScene/setCamera, false on init failure
-   * (the host then falls back to the 2D board — plan §7.3, §12).
+   * (the host then falls back to the 2D board).
    */
   init(view: unknown): Promise<boolean>;
 

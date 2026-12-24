@@ -1,5 +1,5 @@
 // Port of AnimatedChessPiece (GameScreen.kt) — slides a piece from `from` to
-// `to` over ~500ms via react-native-reanimated (plan §7.1), then invokes
+// `to` over ~500ms via react-native-reanimated, then invokes
 // onAnimationEnd. Positioned by square index × squareSizePx so it lines up with
 // the grid board. Shared values + useAnimatedStyle keep this compatible with the
 // React Compiler (no ref access during render).
@@ -38,16 +38,12 @@ export function AnimatedChessPiece({
 }: AnimatedChessPieceProps) {
   const offsetX = useSharedValue(fromCol * squareSizePx);
   const offsetY = useSharedValue(fromRow * squareSizePx);
-  const ended = useSharedValue(false);
 
   useEffect(() => {
-    ended.value = false;
     offsetX.value = withTiming(toCol * squareSizePx, { duration: 500 });
-    offsetY.value = withTiming(toRow * squareSizePx, { duration: 500 }, () => {
-      if (!ended.value) {
-        ended.value = true;
-        runOnJS(onAnimationEnd)();
-      }
+    offsetY.value = withTiming(toRow * squareSizePx, { duration: 500 }, (finished) => {
+      // Unmounting cancels the slide; only a completed one ends the move.
+      if (finished) runOnJS(onAnimationEnd)();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

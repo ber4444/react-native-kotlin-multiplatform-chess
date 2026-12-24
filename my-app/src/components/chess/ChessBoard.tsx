@@ -3,7 +3,7 @@
 // animation overlay. Square sizing is explicit (boardSize/8) so the animated
 // piece's translate offsets line up exactly.
 
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ChessSnapshot } from '@/chess-core';
 import type { ChessTheme } from '@/constants/chessTheme';
@@ -12,6 +12,8 @@ import { parseLegalMoves } from '@/chess-core';
 
 import { AnimatedChessPiece } from './AnimatedChessPiece';
 import { ChessPieceSvg } from './ChessPieceSvg';
+import { moveAnimationKey } from './moveAnimationKey';
+import { squareLabel } from './squareLabel';
 
 type SquareType =
   | 'Empty'
@@ -64,6 +66,7 @@ export function ChessBoard({
   onAnimationEnd,
 }: ChessBoardProps) {
   const squareSize = boardSize / 8;
+  const animationKey = moveAnimationKey(snapshot);
   const legalMoves = parseLegalMoves(snapshot);
   const legalSet = new Set(legalMoves.map(m => `${m.row},${m.col}`));
   const whitePosSet = new Set(snapshot.piecesWhite.map(p => `${p.row},${p.col}`));
@@ -122,8 +125,13 @@ export function ChessBoard({
           ? SQUARE_COLORS.possibleCaptureRing
           : SQUARE_COLORS.possibleMoveRing;
 
+      const piece = whitePieceAt.get(key) ?? blackPieceAt.get(key);
       cols.push(
         <View
+          // Pieces that can't be tapped still need a name for screen readers.
+          {...(!clickable && !hidePiece && piece
+            ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: squareLabel(row, col, piece) }
+            : null)}
           key={key}
           style={[
             styles.square,
@@ -166,10 +174,16 @@ export function ChessBoard({
             />
           )}
           {clickable && (
-            <View
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={squareLabel(
+                row,
+                col,
+                piece,
+                isLegal,
+              )}
               style={styles.hit}
-              onStartShouldSetResponder={() => true}
-              onResponderRelease={() => {
+              onPress={() => {
                 if (squareType === 'WhitePiece') {
                   onSelectSquare(row, col);
                 } else if (squareType === 'PossibleMove' || squareType === 'PossibleCapture') {
@@ -194,6 +208,7 @@ export function ChessBoard({
       {snapshot.animating && (
         <>
           <AnimatedChessPiece
+            key={animationKey}
             kind={snapshot.animKind}
             color={snapshot.animColor}
             squareSizePx={squareSize}
@@ -205,6 +220,7 @@ export function ChessBoard({
           />
           {snapshot.animSecondary && (
             <AnimatedChessPiece
+              key={`${animationKey}-secondary`}
               kind={snapshot.animSecondaryKind}
               color={snapshot.animColor}
               squareSizePx={squareSize}

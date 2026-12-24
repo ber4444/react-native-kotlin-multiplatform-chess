@@ -88,7 +88,7 @@ jobs:
           name: chess-core-js
           path: my-app/src/generated/chess-core
       - name: Download on-device-ai JS
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: on-device-ai-js
           path: my-app/src/generated/on-device-ai
@@ -143,7 +143,7 @@ jobs:
   # ── iOS build (macOS runner) ──────────────────────────────────────────────────
   ios:
     name: iOS (xcodebuild, no signing)
-    runs-on: macos-15
+    runs-on: xcode-27 # macOS 27 image
     needs: app-web
     steps:
       - uses: actions/checkout@v7
@@ -155,7 +155,7 @@ jobs:
       - name: Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest
+          xcode-version: latest-stable
       - name: Install Node dependencies
         working-directory: my-app
         run: npm ci
@@ -167,7 +167,7 @@ jobs:
           name: chess-core-js
           path: my-app/src/generated/chess-core
       - name: Download on-device-ai JS
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: on-device-ai-js
           path: my-app/src/generated/on-device-ai
@@ -200,8 +200,8 @@ jobs:
         working-directory: my-app
         run: |
           xcodebuild \
-            -workspace ios/myapp.xcworkspace \
-            -scheme myapp \
+            -workspace ios/Chess3D.xcworkspace \
+            -scheme Chess3D \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
@@ -236,7 +236,7 @@ jobs:
           name: chess-core-js
           path: my-app/src/generated/chess-core
       - name: Download on-device-ai JS
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: on-device-ai-js
           path: my-app/src/generated/on-device-ai

@@ -80,7 +80,7 @@ data class PieceInstanceDto(
 )
 
 /**
- * The ONE scene model both renderers consume (plan §6). Native (Filament)
+ * The ONE scene model both renderers consume. Native (Filament)
  * iterates [pieces] to position its `<ModelInstance>` pool; web (three.js) calls
  * `currentSceneEncoded()` for the compact wire form. Same source of truth.
  */
@@ -173,7 +173,7 @@ private const val INVALID_COL = -9
 /**
  * Kotlin/JS interop facade for the React Native app. Created once per game;
  * the RN side keeps a single instance, drives inputs synchronously, and renders
- * from the snapshot stream returned by [subscribe]. See plan §5.2.
+ * from the snapshot stream returned by [subscribe].
  *
  * No game logic lives in JS — every method delegates into the (Compose-free)
  * Kotlin core and emits a new [ChessSnapshot] through the active subscription.
@@ -222,7 +222,7 @@ class ChessSession {
 
     /**
      * The current 3D scene as a structured JS DTO — the ONE model both renderers
-     * consume (plan §6). Filament iterates `pieces` for its `<ModelInstance>` pool.
+     * consume. Filament iterates `pieces` for its `<ModelInstance>` pool.
      */
     fun currentScene(): SceneDto {
         val fen = FenConverter.gameStateToFen(viewModel.gameState.value)

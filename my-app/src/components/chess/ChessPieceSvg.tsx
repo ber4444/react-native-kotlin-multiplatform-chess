@@ -23,15 +23,14 @@ function keyFor(kind: string, color: string): string {
   return `${kind.toLowerCase()}_${shade}`;
 }
 
-export function ChessPieceSvg({ kind, color, size = 40 }: ChessPieceSvgProps) {
-  const paths: PiecePath[] = PIECE_PATHS[keyFor(kind, color)] ?? [];
+function PathIcon({ paths, size, viewBox }: { paths: PiecePath[]; size: number; viewBox: number }) {
   return (
-    <Svg width={size} height={size} viewBox={`0 0 ${PIECE_VIEWBOX} ${PIECE_VIEWBOX}`}>
+    <Svg width={size} height={size} viewBox={`0 0 ${viewBox} ${viewBox}`}>
       {paths.map((p, i) => (
         <Path
           key={i}
           d={p.d}
-          fill={p.fill === 'none' ? undefined : p.fill}
+          fill={p.fill}
           stroke={p.stroke}
           strokeWidth={p.strokeWidth}
           strokeLinejoin={p.strokeLinejoin}
@@ -43,23 +42,15 @@ export function ChessPieceSvg({ kind, color, size = 40 }: ChessPieceSvgProps) {
   );
 }
 
+export function ChessPieceSvg({ kind, color, size = 40 }: ChessPieceSvgProps) {
+  return <PathIcon paths={PIECE_PATHS[keyFor(kind, color)] ?? []} size={size} viewBox={PIECE_VIEWBOX} />;
+}
+
+// The source drawable is a white 24-unit Material icon that Android tints at draw time, so
+// the size and the tint aren't in its path data.
+const NO_WINNER_PATHS = (PIECE_PATHS.no_winner ?? []).map((p) => ({ ...p, fill: '#BE0000' }));
+
 /** The "no winner" icon shown in the game-over popup for draws/stalemate. */
 export function NoWinnerIcon({ size = 50 }: { size?: number }) {
-  const paths: PiecePath[] = PIECE_PATHS['no_winner'] ?? [];
-  return (
-    <Svg width={size} height={size} viewBox={`0 0 ${PIECE_VIEWBOX} ${PIECE_VIEWBOX}`}>
-      {paths.map((p, i) => (
-        <Path
-          key={i}
-          d={p.d}
-          fill={p.fill === 'none' ? undefined : p.fill}
-          stroke={p.stroke}
-          strokeWidth={p.strokeWidth}
-          strokeLinejoin={p.strokeLinejoin}
-          strokeLinecap={p.strokeLinecap}
-          fillRule={p.fillRule}
-        />
-      ))}
-    </Svg>
-  );
+  return <PathIcon paths={NO_WINNER_PATHS} size={size} viewBox={24} />;
 }

@@ -1,4 +1,4 @@
-// Web/Electron adapter for the local @ber4444/chess-three-renderer package.
+// Web/Electron adapter for the published @ber4444/chess-three-renderer package.
 
 import type { BoardRenderer, SelectedSquare } from './BoardRenderer';
 import type { CameraView, SceneDto } from '@/chess-core';
@@ -23,6 +23,8 @@ export class ThreeJsBoardRenderer implements BoardRenderer {
   private canvas: HTMLCanvasElement | null = null;
   private handle: Chess3DRenderer | null = null;
   private animationFrame: number | null = null;
+  /** Set by dispose(), which can run while init() is still waiting. */
+  private disposed = false;
 
   async init(view: unknown): Promise<boolean> {
     const container = view as HTMLElement | null;
@@ -34,16 +36,15 @@ export class ThreeJsBoardRenderer implements BoardRenderer {
     canvas.style.display = 'block';
     canvas.style.touchAction = 'none';
     container.appendChild(canvas);
+    this.canvas = canvas;
 
     let handle: Chess3DRenderer | null = null;
     try {
       const context = canvas.getContext('webgl2', { antialias: false, alpha: false });
-      if (!context) {
-        canvas.remove();
-        return false;
-      }
+      if (!context) throw new Error('WebGL2 is not available');
       // Import on demand so server rendering never initializes the WebGL backend.
       const { createChess3DRenderer } = await import('@ber4444/chess-three-renderer');
+      if (this.disposed) return false;
       handle = createChess3DRenderer({
         quality: 'balanced',
         // Frames the host did not ask for: the skybox arrived, the context came back,
@@ -54,20 +55,17 @@ export class ThreeJsBoardRenderer implements BoardRenderer {
       const size = this.backingSize(container.clientWidth, container.clientHeight);
       canvas.width = size.width;
       canvas.height = size.height;
-      if (!(await handle.init(canvas, context, size.width, size.height))) {
-        handle.dispose();
-        canvas.remove();
-        return false;
+      const ok = await handle.init(canvas, context, size.width, size.height);
+      if (ok && !this.disposed) {
+        this.handle = handle;
+        return true;
       }
-      this.canvas = canvas;
-      this.handle = handle;
-      return true;
     } catch (error) {
-      handle?.dispose();
-      canvas.remove();
-      console.warn('[chess3d] Could not initialize the local Three.js renderer', error);
-      return false;
+      console.warn('[chess3d] Could not initialize the Three.js renderer', error);
     }
+    handle?.dispose();
+    this.dispose();
+    return false;
   }
 
   setScene(scene: SceneDto): void {
@@ -104,6 +102,7 @@ export class ThreeJsBoardRenderer implements BoardRenderer {
   }
 
   dispose(): void {
+    this.disposed = true;
     if (this.animationFrame !== null) cancelAnimationFrame(this.animationFrame);
     this.animationFrame = null;
     this.handle?.dispose();

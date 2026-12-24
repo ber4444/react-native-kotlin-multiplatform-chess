@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "web",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["expo", "start", "--web", "--port", "8090"],
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "my-app", "run", "web", "--", "--port", "8090"],
       "port": 8090
     }
   ]

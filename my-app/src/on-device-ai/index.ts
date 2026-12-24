@@ -4,10 +4,10 @@
 // `com.example.ondeviceai` namespace.
 
 // The generated JS module. Its `.d.ts` ships the types under `com.example.ondeviceai`.
-import aiModule from 'on-device-ai';
+import aiModule from '@/generated/on-device-ai/on-device-ai.js';
 
 // The generated TypeScript declarations.
-import type { com } from 'on-device-ai';
+import type { com } from '@/generated/on-device-ai/on-device-ai';
 
 /** The Kotlin package namespace the @JsExport declarations live under. */
 const ns = (aiModule as unknown as {

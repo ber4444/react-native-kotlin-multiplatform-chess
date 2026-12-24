@@ -1,9 +1,10 @@
 // Port of ChessApp + GameScreen (GameScreen.kt / ChessApp.kt). Single screen:
 // 2D board (default) or 3D board (toggle), with dialogs and controls overlaid.
 // Board sizing matches the web/iOS rule: min(width, 0.85 × height) so it fits
-// landscape windows (plan §7.1/§7.2).
+// landscape windows.
 
-import { useEffect, useMemo, useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { useMemo, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -19,6 +20,7 @@ import { parseLegalMoves } from '@/chess-core';
 import { STRINGS } from '@/constants/chessStrings';
 import { useChessTheme } from '@/constants/chessTheme';
 import { getChessSession, useChessSnapshot } from '@/hooks/useChessSession';
+import { useRendererPreference } from '@/hooks/useRendererPreference';
 
 import { ChessBoard } from './ChessBoard';
 import { DrawOfferDialog } from './DrawOfferDialog';
@@ -29,20 +31,8 @@ import { PromotionDialog } from './PromotionDialog';
 // The 3D board is mounted only when enabled; web/Electron can choose its GPU backend.
 import { Board3D } from './Board3D';
 import { resolveBoardTap } from './boardTap';
-import type { BoardRendererBackend } from './board-renderer/BoardRenderer';
 
 type WidthClass = 'Compact' | 'Medium' | 'Expanded';
-
-const RENDERER_SETTING_KEY = 'chess.renderer.web';
-
-function readRendererPreference(): BoardRendererBackend {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return 'filament';
-  try {
-    return window.localStorage.getItem(RENDERER_SETTING_KEY) === 'filament' ? 'filament' : 'threejs';
-  } catch {
-    return 'threejs';
-  }
-}
 
 function widthClass(width: number): WidthClass {
   // ChessApp.kt breakpoints: <600 Compact, <840 Medium, else Expanded.
@@ -61,8 +51,8 @@ export function GameScreen() {
   const theme = useChessTheme();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [hideWindow, setHideWindow] = useState(false);
-  const [rendererBackend, setRendererBackend] = useState<BoardRendererBackend>(readRendererPreference);
+  const [resultDismissed, setResultDismissed] = useState(false);
+  const [rendererBackend, setRendererBackend] = useRendererPreference();
 
   const wc = widthClass(width);
   const pad = boardPadding(wc);
@@ -71,17 +61,12 @@ export function GameScreen() {
     [width, height, pad],
   );
 
-  // P0.5 spike: default to the 3D board so we can verify chess.glb renders via
-  // Filament (Metal) on launch. The Kotlin core's ViewState default is show3D=true;
-  // we honour it here rather than forcing 2D. Revisit the 2D-first default post-spike.
-  // useEffect(() => { session.setShow3D(false); }, []);
-
   const show3D = snapshot.show3D;
 
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    try { window.localStorage.setItem(RENDERER_SETTING_KEY, rendererBackend); } catch { /* storage can be disabled */ }
-  }, [rendererBackend]);
+  const startNewGame = () => {
+    setResultDismissed(false);
+    session.resetGame();
+  };
 
   const rendererPicker = Platform.OS === 'web' ? (
     <View style={[styles.rendererPicker, { top: insets.top + 46 }]}>
@@ -103,9 +88,6 @@ export function GameScreen() {
           </Pressable>
         ))}
       </View>
-      <Text style={styles.rendererHint}>
-        Desktop Chrome checks: Three.js showed the board sooner in RN Web (~155 ms vs ~254 ms); Filament used less whole-page JS heap (~35 MB vs ~72 MB). Both ran near 60 fps; GPU/Wasm memory and mobile performance were not measured.
-      </Text>
     </View>
   ) : null;
 
@@ -118,6 +100,8 @@ export function GameScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.isDark ? '#1a1a1a' : '#fff' }]}>
+      {/* The 3D scene is dark in both themes. */}
+      <StatusBar style={show3D || theme.isDark ? 'light' : 'dark'} />
       {show3D && (
         // Full-screen FilamentView, rendered BEHIND the SafeAreaView so the skybox
         // fills the entire screen including under the top system bar.
@@ -161,7 +145,8 @@ export function GameScreen() {
                 value={snapshot.show3D}
                 onValueChange={(v) => session.setShow3D(v)}
                 disabled={snapshot.animating}
-                accessibilityLabel="board_3d_toggle"
+                accessibilityLabel={STRINGS.board_3d_toggle_description}
+                testID="board_3d_toggle"
               />
             </View>
             {rendererPicker}
@@ -169,9 +154,9 @@ export function GameScreen() {
             <View style={[styles.controls3D, { bottom: insets.bottom + 16 }]}>
               <GameControls
                 snapshot={snapshot}
-                onReset={() => session.resetGame()}
+                onReset={startNewGame}
                 onOfferDraw={() => session.offerDraw()}
-                transparentButtons
+                overScene
               />
             </View>
           </>
@@ -187,7 +172,7 @@ export function GameScreen() {
             />
             <GameControls
               snapshot={snapshot}
-              onReset={() => session.resetGame()}
+              onReset={startNewGame}
               onOfferDraw={() => session.offerDraw()}
             />
             {/* 2D/3D toggle (top-end) */}
@@ -199,19 +184,20 @@ export function GameScreen() {
                 value={snapshot.show3D}
                 onValueChange={(v) => session.setShow3D(v)}
                 disabled={snapshot.animating}
-                accessibilityLabel="board_3d_toggle"
+                accessibilityLabel={STRINGS.board_3d_toggle_description}
+                testID="board_3d_toggle"
               />
             </View>
           </View>
         )}
       </SafeAreaView>
-      {snapshot.winState !== 'NONE' && !hideWindow && (
+      {snapshot.winState !== 'NONE' && !resultDismissed && (
         <GameOverPopup
           winState={snapshot.winState}
-          onPlayAgain={() => session.resetGame()}
+          onPlayAgain={startNewGame}
           onCancel={() => {
             session.hideWindow();
-            setHideWindow(true);
+            setResultDismissed(true);
           }}
         />
       )}
@@ -265,7 +251,6 @@ const styles = StyleSheet.create({
   },
   rendererPickerLabel: { color: '#fff', fontSize: 11, marginHorizontal: 4 },
   rendererOptions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  rendererHint: { color: '#fff', fontSize: 9, lineHeight: 12, textAlign: 'right', maxWidth: 260 },
   rendererOption: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 14 },
   rendererOptionSelected: { backgroundColor: '#fff' },
   rendererOptionText: { color: '#fff', fontSize: 12, fontWeight: '600' },
