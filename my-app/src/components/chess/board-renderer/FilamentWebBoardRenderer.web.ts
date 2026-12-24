@@ -36,10 +36,16 @@ function encodeScene(scene: SceneDto): string {
   return out;
 }
 
-function loadScript(src: string): Promise<void> {
+// Pinned release, with the hash of its filament.js, so a tampered CDN copy won't run.
+const FILAMENT_SRC = 'https://unpkg.com/filament@1.53.4/filament.js';
+const FILAMENT_INTEGRITY = 'sha384-flFOZJo0trO9MFcSV8bHb3Gc9+2k8RpknRBb8irH03d+9QZryRY9qrpHT3ksQj79';
+
+function loadScript(src: string, integrity: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = src;
+    script.integrity = integrity;
+    script.crossOrigin = 'anonymous';
     script.onload = () => resolve();
     script.onerror = () => reject(new Error(`Could not load Filament runtime: ${src}`));
     document.head.appendChild(script);
@@ -47,7 +53,7 @@ function loadScript(src: string): Promise<void> {
 }
 
 async function ensureFilament(): Promise<FilamentWebApi> {
-  if (!window.Filament) await loadScript('https://unpkg.com/filament@1.53.4/filament.js');
+  if (!window.Filament) await loadScript(FILAMENT_SRC, FILAMENT_INTEGRITY);
   if (!window.Filament) throw new Error('Filament runtime did not initialize');
 
   if (!window.chess3dFilament) {
@@ -59,11 +65,16 @@ async function ensureFilament(): Promise<FilamentWebApi> {
   return window.chess3dFilament;
 }
 
+// The glue is a page-wide singleton, so only the renderer that last started it may stop it.
+let glueOwner: FilamentWebBoardRenderer | null = null;
+
 export class FilamentWebBoardRenderer implements BoardRenderer {
   private canvas: HTMLCanvasElement | null = null;
   private api: FilamentWebApi | null = null;
   private width = 1;
   private height = 1;
+  /** Set by dispose(), which can run while init() is still waiting. */
+  private disposed = false;
 
   async init(view: unknown): Promise<boolean> {
     const container = view as HTMLElement | null;
@@ -80,10 +91,17 @@ export class FilamentWebBoardRenderer implements BoardRenderer {
     try {
       this.resize(container.clientWidth, container.clientHeight);
       const api = await ensureFilament();
+      if (this.disposed) return false;
+      glueOwner = this;
       api.init(canvas);
       await this.waitUntilReady(api);
-      api.setRenderingActive(false);
+      if (this.disposed) {
+        if (glueOwner === this) api.dispose();
+        return false;
+      }
       this.api = api;
+      api.resize(this.width, this.height);
+      api.setRenderingActive(false);
       return true;
     } catch (error) {
       this.dispose();
@@ -121,7 +139,8 @@ export class FilamentWebBoardRenderer implements BoardRenderer {
   }
 
   dispose(): void {
-    this.api?.dispose();
+    this.disposed = true;
+    if (glueOwner === this) this.api?.dispose();
     this.api = null;
     this.canvas?.remove();
     this.canvas = null;
@@ -133,8 +152,6 @@ export class FilamentWebBoardRenderer implements BoardRenderer {
       const timer = window.setInterval(() => {
         if (api.isReady) {
           window.clearInterval(timer);
-          this.api = api;
-          api.resize(this.width, this.height);
           resolve();
         } else if (Date.now() - startedAt > 30_000) {
           window.clearInterval(timer);

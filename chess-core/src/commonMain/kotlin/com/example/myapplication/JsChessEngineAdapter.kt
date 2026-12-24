@@ -1,6 +1,6 @@
 package com.example.myapplication
 
-import kotlin.js.Promise
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.await
 
 /**
@@ -18,8 +18,16 @@ internal class JsChessEngineAdapter(
 
     override suspend fun getBestMove(fen: String, thinkTimeMs: Long?): BestMoveResult? {
         val budgetMs = (thinkTimeMs ?: UciProtocolClient.DEFAULT_THINK_TIME_MS).toInt()
-        val uci = jsEngine.getBestMove(fen, budgetMs).await() ?: return null
-        return BestMoveResult(uci = uci, evaluationCp = null)
+        val uci = try {
+            jsEngine.getBestMove(fen, budgetMs).await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            // A rejected promise can carry any JS value. Null hands the move to the CPU player;
+            // letting it escape would leave Black never replying.
+            null
+        }
+        return uci?.let { BestMoveResult(uci = it, evaluationCp = null) }
     }
 
     override fun close() {

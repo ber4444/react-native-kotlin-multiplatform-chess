@@ -30,7 +30,7 @@ export function getChessSession(): ChessSession {
 /**
  * Attaches the platform's Stockfish engine (if available) so Black plays
  * engine-strength moves. On any platform without Stockfish, the Kotlin core's
- * pickMoveCPU fallback handles Black's moves (plan §9).
+ * pickMoveCPU fallback handles Black's moves.
  */
 function attachPlatformEngine(session: ChessSession) {
   // Electron desktop — system stockfish via Node child_process (electron/main.cjs).
@@ -45,8 +45,7 @@ function attachPlatformEngine(session: ChessSession) {
   if (sf) {
     session.attachEngine(createJsChessEngine((fen, thinkTimeMs) => sf.getBestMove(fen, thinkTimeMs)));
   }
-  // iOS — ChessKit Stockfish native module would go here (P5 future work).
-  // Web — stockfish.js Web Worker would go here (reuses the wasm engine assets).
+  // iOS (issue #33) and web (issue #32) have no Stockfish yet and use the CPU player.
 }
 
 /**

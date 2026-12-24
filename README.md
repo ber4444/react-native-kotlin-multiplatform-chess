@@ -1,5 +1,9 @@
 # React Native + Kotlin Multiplatform Chess
 
+[![CI](https://github.com/ber4444/react-native-kotlin-multiplatform-chess/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ber4444/react-native-kotlin-multiplatform-chess/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/ber4444/react-native-kotlin-multiplatform-chess/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/ber4444/react-native-kotlin-multiplatform-chess/actions/workflows/codeql.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+
 A cross-platform 3D chess app: a React Native shell (Expo SDK 56, React Native 0.85, Fabric) with all
 game logic in Kotlin, compiled to JavaScript. It runs on iOS and Android natively, on the web through
 React Native Web, and on desktop (Linux, macOS, Windows) in Electron.
@@ -8,7 +12,28 @@ It is a port of [compose-multiplatform-chess](https://github.com/ber4444/compose
 and consumes that repository's published `io.github.ber4444:chess-core` artifact and
 `@ber4444/chess-three-renderer` package, so no Kotlin is duplicated between the two.
 
-[Medium article](https://medium.com/@gabor.berenyi.california/building-a-3d-game-in-react-native-kotlin-multiplatform-526b3c2ddb6a)
+![The 3D board in the web app](docs/images/web-3d.jpg)
+
+| iOS | Android | Web, 2D board |
+| :-: | :-: | :-: |
+| <img src="docs/images/ios-3d.jpg" height="360" alt="The 3D board on an iPhone"> | <img src="docs/images/android-3d.jpg" height="360" alt="The 3D board on Android, with the camera orbited"> | <img src="docs/images/web-2d.jpg" width="420" alt="The 2D board in dark mode, showing a pawn's legal moves"> |
+
+I wrote about how it was built in
+[Building a 3D game in React Native + Kotlin Multiplatform](https://medium.com/@gabor.berenyi.california/building-a-3d-game-in-react-native-kotlin-multiplatform-526b3c2ddb6a).
+
+## Engineering highlights
+
+- **One tested core, no rewritten logic.** Rules, notation, camera math and tap picking are Kotlin,
+  consumed as a versioned package. The TypeScript types are generated from the Kotlin API, so the two
+  can't drift apart.
+- **Real-time 3D on every platform.** One Kotlin scene model drives Metal, Vulkan / OpenGL ES and WebGL
+  through interchangeable renderers.
+- **Native code where it pays off.** Stockfish runs on Android through a Kotlin Expo module, and on
+  desktop through an Electron bridge.
+- **It degrades instead of breaking.** Without Stockfish the Kotlin CPU player takes over, and without
+  WebGL the web and desktop game continues in 2D.
+- **CI builds all of it**: Kotlin tests, type checks, lint, unit tests, and the web, iOS and Android
+  apps.
 
 ## Features
 
@@ -28,9 +53,13 @@ directory layout, the renderers, Stockfish per platform, and asset generation.
 
 ## Setup
 
-You need Node.js 20+ (CI uses 22), JDK 21, Xcode for iOS, Android Studio for Android, and a
-checkout of compose-multiplatform-chess. You also need a GitHub token with `read:packages`, because
-GitHub Packages requires authentication even for public packages:
+You need Node.js 22+, JDK 21, Xcode for iOS, Android Studio for Android, and a clone of
+[compose-multiplatform-chess](https://github.com/ber4444/compose-multiplatform-chess) next to this one
+(or `COMPOSE_CHESS_PATH` set to where it is). For Stockfish on desktop, install it so that `stockfish`
+is on your `PATH`, for example with `brew install stockfish`.
+
+You also need a GitHub token with `read:packages`, because GitHub Packages requires authentication even
+for public packages:
 
 - for npm, export it as `CHESS_PACKAGES_TOKEN` before `npm install`;
 - for Gradle, set `gpr.user` and `gpr.key` in `~/.gradle/gradle.properties`, or the `GITHUB_ACTOR`
@@ -39,11 +68,11 @@ GitHub Packages requires authentication even for public packages:
 ```bash
 cd my-app
 npm install
-npm run build:core                                        # Kotlin/JS bundles and types into src/generated/
-COMPOSE_CHESS_PATH=../compose-multiplatform-chess npm run prepare:assets   # split glb, piece paths, Filament web assets
+npm run build:core       # Kotlin/JS bundles and types into src/generated/
+npm run prepare:assets   # split glb, piece paths, Filament web assets
 ```
 
-Both generate files that aren't committed, so run them once after cloning.
+The last two generate files that aren't committed, so run them once after cloning.
 
 ```bash
 npm run web             # browser
@@ -63,4 +92,5 @@ test commands.
 
 ## Licence
 
-GPL-3.0, like compose-multiplatform-chess. See [`LICENSE`](LICENSE).
+GPL-3.0, like compose-multiplatform-chess. See [`LICENSE`](LICENSE), and
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the bundled engine, artwork and 3D model.

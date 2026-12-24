@@ -3,16 +3,19 @@
 
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { useChessTheme } from '@/constants/chessTheme';
+
 export function ChessLoader({ text = 'Loading 3D Board' }: { text?: string }) {
+  const color = useChessTheme().isDark ? '#fff' : '#000';
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color="black" />
-      <Text style={styles.text}>{text}</Text>
+      <ActivityIndicator size="large" color={color} />
+      <Text style={[styles.text, { color }]}>{text}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { alignItems: 'center', justifyContent: 'center' },
-  text: { marginTop: 8, color: 'black' },
+  text: { marginTop: 8 },
 });

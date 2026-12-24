@@ -3,7 +3,7 @@
 // Renders the split board.glb + 12 instanced per-piece-type-colour pools driven
 // by the Kotlin SceneDto, lit by papermill IBL, framed by a skybox.
 //
-// Camera control (plan §6): drag orbits the camera (yaw/pitch) and pinch zooms,
+// Camera control: drag orbits the camera (yaw/pitch) and pinch zooms,
 // forwarded into the Kotlin OrbitCameraController via session.cameraDrag/
 // cameraZoom, then read back via session.currentCamera() and applied to the
 // Filament Camera. Routing through Kotlin keeps render and tap-picking in sync
@@ -20,6 +20,12 @@
 // the board. Static pieces are spared only because their array is referentially
 // stable. The robust fix is to bypass the prop system and set each instance's
 // FULL transform absolutely via TransformManager.setTransform (which replaces).
+//
+// ── Why they are applied on the WORKLET thread ──
+// Models load on Filament's worklet thread, and each load grows the engine's transform
+// table. setTransform isn't synchronised with that, so a write from the JS thread while
+// another pool is loading can be lost, leaving a full-size piece in the middle of the
+// board. Queuing the writes on the worklet thread puts them in order with the loads.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -29,7 +35,6 @@ import {
   FilamentView,
   DefaultLight,
   Camera,
-  Model,
   Skybox,
   EnvironmentalLight,
   ModelRenderer,
@@ -37,6 +42,8 @@ import {
   useFilamentContext,
   getAssetFromModel,
 } from 'react-native-filament';
+
+import type { Entity } from 'react-native-filament';
 
 import type { ChessSession, ChessSnapshot, PieceInstanceDto, CameraView } from '@/chess-core';
 
@@ -88,6 +95,8 @@ const HIDDEN_Y = -1000;
 // Fixed `<ModelInstance>` pool size per (kind,color). Sized for the worst case so
 // instanceCount never changes (no model reload / flicker on capture): a side can
 // reach 9 queens / 10 rooks·bishops·knights via promotion, 8 pawns, 1 king.
+const BOARD_SLOTS: SlotTransform[] = [{ x: 0, y: 0, z: 0, rotY: 0 }];
+
 const POOL_SIZES: Record<string, number> = {
   '0_0': 1, '0_1': 1,    // king
   '1_0': 10, '1_1': 10,  // queen
@@ -198,13 +207,13 @@ function buildSlots(
 }
 
 /**
- * One instanced piece pool. Loads the glb once with a FIXED instance count and
+ * One instanced model pool (a piece type, or the board as a pool of one). Loads the glb once with a FIXED instance count and
  * writes each instance's transform ABSOLUTELY via TransformManager.setTransform —
  * never the declarative transform props, which multiply (and thus accumulate) on
  * every value change. A per-slot signature cache skips redundant native writes so
  * only the moving piece updates each frame.
  */
-function PiecePool({
+function ModelPool({
   glb,
   instanceCount,
   slots,
@@ -214,29 +223,59 @@ function PiecePool({
   slots: (SlotTransform | null)[];
 }) {
   const model = useModel(glb, { instanceCount });
-  const { transformManager } = useFilamentContext();
+  const { transformManager, workletContext } = useFilamentContext();
   const asset = getAssetFromModel(model);
-  const prevSig = useRef<string[]>([]);
+  // What was last written, per asset: a reloaded asset starts with no transforms.
+  const written = useRef<{ asset: typeof asset; signatures: string[] }>({ asset, signatures: [] });
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (asset == null) return;
-    const instances = asset.getAssetInstances();
-    for (let i = 0; i < instances.length; i++) {
+    if (written.current.asset !== asset) written.current = { asset, signatures: [] };
+    const { signatures } = written.current;
+    const updates: { entity: Entity; x: number; y: number; z: number; rotY: number }[] = [];
+    asset.getAssetInstances().forEach((instance, i) => {
       const s = slots[i] ?? null;
-      const sig = s ? `${s.x},${s.y},${s.z},${s.rotY}` : 'hidden';
-      if (prevSig.current[i] === sig) continue;
-      prevSig.current[i] = sig;
-      const root = instances[i].getRoot();
-      // Build the FULL local transform T·R·S and replace (absolute, no multiply).
-      const m = transformManager
-        .createIdentityMatrix()
-        .scaling([PIECE_SCALE, PIECE_SCALE, PIECE_SCALE]);
-      const placed = s
-        ? m.rotate(s.rotY * DEG_TO_RAD, [0, 1, 0]).translate([s.x, s.y, s.z])
-        : m.translate([0, HIDDEN_Y, 0]);
-      transformManager.setTransform(root, placed);
-    }
-  }, [asset, slots, transformManager]);
+      const signature = s ? `${s.x},${s.y},${s.z},${s.rotY}` : 'hidden';
+      if (signatures[i] === signature) return;
+      signatures[i] = signature;
+      updates.push({
+        entity: instance.getRoot(),
+        x: s ? s.x : 0,
+        y: s ? s.y : HIDDEN_Y,
+        z: s ? s.z : 0,
+        rotY: s ? s.rotY * DEG_TO_RAD : 0,
+      });
+    });
+    if (updates.length === 0) return;
+    workletContext
+      .runAsync(() => {
+        'worklet';
+        // Captured arrays arrive as proxies: index them, and pass native code fresh ones.
+        for (let i = 0; i < updates.length; i++) {
+          const u = updates[i];
+          // Build the FULL local transform T·R·S and replace (absolute, no multiply).
+          const transform = transformManager
+            .createIdentityMatrix()
+            .scaling([PIECE_SCALE, PIECE_SCALE, PIECE_SCALE])
+            .rotate(u.rotY, [0, 1, 0])
+            .translate([u.x, u.y, u.z]);
+          transformManager.setTransform(u.entity, transform);
+        }
+      })
+      // This promise type has no working catch().
+      .then(() => {}, (error: unknown) => {
+        // Leaving 3D releases the models, so a write still queued then has nothing to move.
+        if (mounted.current) console.error('Could not position 3D pieces', error);
+      });
+  }, [asset, slots, transformManager, workletContext]);
 
   return model.state === 'loaded' ? <ModelRenderer model={model} /> : null;
 }
@@ -401,7 +440,7 @@ export function Board3D({ session, snapshot, onSquareTapped }: Board3DProps) {
 
   // Tap → pick the board square under the tap via the Kotlin BoardRayPicker
   // (session.pickSquareFromRay), then route through the same selection/move logic
-  // the 2D board uses. Keeps 2D/3D picking identical (plan §6).
+  // the 2D board uses. Keeps 2D/3D picking identical.
   const tap = Gesture.Tap()
     .runOnJS(true)
     .onEnd((e) => {
@@ -424,9 +463,9 @@ export function Board3D({ session, snapshot, onSquareTapped }: Board3DProps) {
             <Skybox source={SKYBOX_KTX} />
             <EnvironmentalLight source={IBL_KTX} intensity={100000} irradianceBands={3} />
             <DefaultLight />
-            <Model source={BOARD_GLB} scale={[PIECE_SCALE, PIECE_SCALE, PIECE_SCALE]} />
+            <ModelPool glb={BOARD_GLB} instanceCount={1} slots={BOARD_SLOTS} />
             {PIECE_KEYS.map((key) => (
-              <PiecePool
+              <ModelPool
                 key={key}
                 glb={PIECE_GLBS[key]}
                 instanceCount={POOL_SIZES[key]}

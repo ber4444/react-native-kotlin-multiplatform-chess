@@ -1,6 +1,6 @@
 // Electron preload — exposes a minimal `window.desktopBridge` for the renderer
 // (the RN app) to call the system Stockfish via IPC. The RN app detects this and
-// attaches it as a JsChessEngine (plan §9). Uses contextBridge so the renderer
+// attaches it as a JsChessEngine. Uses contextBridge so the renderer
 // has no direct Node access.
 
 const { contextBridge, ipcRenderer } = require('electron');

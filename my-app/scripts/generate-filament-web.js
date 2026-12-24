@@ -3,8 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const composeRoot = process.env.COMPOSE_CHESS_PATH;
-if (!composeRoot) throw new Error('COMPOSE_CHESS_PATH must point to compose-multiplatform-chess');
+const composeRoot = require('./compose-root');
 
 const rendererSource = path.join(
   composeRoot,

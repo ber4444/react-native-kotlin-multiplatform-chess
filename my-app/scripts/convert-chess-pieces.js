@@ -12,8 +12,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const DRAWABLE_DIR = path.resolve(
-  process.env.COMPOSE_CHESS_PATH || path.resolve(__dirname, '../../../compose-multiplatform-chess'),
+const composeRoot = require('./compose-root');
+
+const DRAWABLE_DIR = path.join(
+  composeRoot,
   'app/src/commonMain/composeResources/drawable',
 );
 const OUT_FILE = path.resolve(__dirname, '../src/components/chess/piece-paths.generated.ts');
@@ -67,7 +69,12 @@ function toTl(obj, indent = '    ') {
   return lines.join(',\n');
 }
 
-const files = fs.readdirSync(DRAWABLE_DIR).filter(f => f.endsWith('.xml')).sort();
+// Named one by one: the source folder also holds artwork this app must not ship, such as
+// the app-store badges.
+const files = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn']
+  .flatMap((kind) => [`${kind}_light.xml`, `${kind}_dark.xml`])
+  .concat('no_winner.xml')
+  .sort();
 const pieces = {};
 const viewports = {};
 for (const f of files) {

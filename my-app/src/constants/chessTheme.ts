@@ -3,7 +3,7 @@
 // the theme `secondary` token (PurpleGrey40 light / PurpleGrey80 dark), matching
 // the web/iOS Compose look.
 
-import { useColorScheme } from 'react-native';
+import { useAppColorScheme } from '@/hooks/useAppColorScheme';
 
 export const COLORS = {
   // Color.kt equivalents
@@ -23,8 +23,7 @@ export interface ChessTheme {
 }
 
 export function useChessTheme(): ChessTheme {
-  const scheme = useColorScheme();
-  const isDark = scheme === 'dark';
+  const isDark = useAppColorScheme() === 'dark';
   return {
     primary: isDark ? COLORS.purple80 : COLORS.purple40,
     secondary: isDark ? COLORS.purpleGrey80 : COLORS.purpleGrey40,

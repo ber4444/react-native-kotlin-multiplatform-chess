@@ -1,9 +1,9 @@
 // Ported from compose-multiplatform-chess/.../composeResources/values/strings.xml.
-// Keys are preserved so translations drop in (plan §7.4). Format strings become
+// Keys are preserved so translations drop in. Format strings become
 // functions matching the original %1$s substitution behaviour.
 
 export const STRINGS = {
-  app_name: 'Chess',
+  app_name: 'Chess 3D',
   reset_button: 'Reset',
   play_again_button: 'Play Again!',
   cancel_button: 'Cancel',
@@ -18,7 +18,8 @@ export const STRINGS = {
   decline_button: 'Decline',
   draw_offer_declined: 'Black declined the draw offer',
   board_3d_toggle_label: '3D',
-  board_3d_unavailable: '3D renderer failed to initialize',
+  board_3d_toggle_description: '3D board',
+  board_3d_unavailable: '3D isn’t available here, so the game continues in 2D',
   loading_3d_engine: 'Loading 3D Engine',
   tearing_down_3d: 'Tearing down 3D board',
 } as const;

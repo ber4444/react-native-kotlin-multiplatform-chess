@@ -10,7 +10,7 @@ import java.io.File
 import java.io.OutputStream
 
 /**
- * Android Stockfish bridge (plan §9). Launches the bundled `libstockfish.so`
+ * Android Stockfish bridge. Launches the bundled `libstockfish.so`
  * from the app's `nativeLibraryDir` as a child process, then drives it via UCI
  * over stdin/stdout.
  *
