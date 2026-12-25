@@ -41,12 +41,14 @@
         {
           "android": {
             "useLegacyPackaging": true
+          },
+          "ios": {
+            "enableSceneSupport": true
           }
         }
       ],
       "./plugins/withGradleHeap",
-      "./plugins/withPodsDeploymentTarget",
-      "./plugins/withSceneLifecycle"
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

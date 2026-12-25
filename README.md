@@ -4,9 +4,12 @@
 [![CodeQL](https://github.com/ber4444/react-native-kotlin-multiplatform-chess/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/ber4444/react-native-kotlin-multiplatform-chess/actions/workflows/codeql.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
-A cross-platform 3D chess app: a React Native shell (Expo SDK 56, React Native 0.85, Fabric) with all
+A cross-platform 3D chess app: a React Native shell (Expo SDK 57, React Native 0.86, Fabric) with all
 game logic in Kotlin, compiled to JavaScript. It runs on iOS and Android natively, on the web through
 React Native Web, and on desktop (Linux, macOS, Windows) in Electron.
+
+**Play it in the browser: [react-native-chess-web.fly.dev](https://react-native-chess-web.fly.dev).**
+[Benchmarks](docs/benchmarks.md) compare it with the Compose Multiplatform version on Android, iOS, desktop and web.
 
 It is a port of [compose-multiplatform-chess](https://github.com/ber4444/compose-multiplatform-chess),
 and consumes that repository's published `io.github.ber4444:chess-core` artifact and
@@ -77,6 +80,7 @@ The last two generate files that aren't committed, so run them once after clonin
 ```bash
 npm run web             # browser
 npm run build:desktop   # Electron (exports the web build, then launches it)
+npm run deploy:web      # build, shrink and deploy the web app to Fly.io
 npm run ios             # iOS development build
 npm run android         # Android development build
 ```

@@ -1,0 +1,32 @@
+# Static host for the exported web app. Staged next to the export by scripts/deploy-web.sh.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+
+	# Expo puts a content hash in these names, so they never change in place.
+	@hashed path /_expo/static/* /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	# The 3D assets keep their names but rarely change: reuse them for a day, then refresh in
+	# the background.
+	@assets path *.glb *.hdr *.ktx *.wasm
+	header @assets Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+
+	@pages not path /_expo/static/* /assets/* *.glb *.hdr *.ktx *.wasm
+	header @pages Cache-Control "no-cache"
+
+	# scripts/optimize-web-export.js wrote the .br and .gz files.
+	file_server {
+		precompressed br gzip
+	}
+
+	handle_errors 404 {
+		header Cache-Control "no-cache"
+		rewrite * /+not-found.html
+		file_server
+	}
+}
