@@ -23,7 +23,7 @@ system diagram, directory layout, renderers, Stockfish per platform and asset ge
   - `on-device-ai/`: Kotlin/JS consumer and wrapper for `io.github.ber4444:ondeviceai` and `io.github.ber4444:coachapi`.
     - Exposes `@JsExport` facade (`OnDeviceAiSession.kt`) and generates definitions via Gradle `copyJsToApp`. No screen uses it yet.
 - **Pinned upstream versions**: `chessCoreVersion` in `chess-core/gradle.properties`, `onDeviceAiVersion` / `coachApiVersion` in `on-device-ai/gradle.properties`, and `@ber4444/chess-three-renderer` in `my-app/package.json`. Bump these to pick up changes from the Compose repo.
-- **Opponent**: Stockfish on Electron (system `stockfish` through `child_process`) and Android (`modules/stockfish`, vendored `libstockfish.so`). Web and iOS play the Kotlin core's `pickMoveCPU` fallback (issues #32, #33). Maia-3, saved games, hints, Settings and the AI coach exist only in the Compose app.
+- **Opponent**: Stockfish everywhere, behind the interface in `modules/stockfish/index.ts`: vendored `libstockfish.so` on Android, ChessKitEngine (Swift package) on iOS, Stockfish.js in a Web Worker on web, and system `stockfish` through `child_process` on Electron, which falls back to the web engine. When an engine returns null, the Kotlin core's `pickMoveCPU` moves. On iOS, never start the engine without its two `.nnue` files: Stockfish exits the process. Maia-3, saved games, hints, Settings and the AI coach exist only in the Compose app.
 
 ## Continuous Native Generation (CNG) & Native Code
 
@@ -46,7 +46,7 @@ Run from `my-app/`:
 ```bash
 npm install                     # Install dependencies
 npm run build:core              # Compile chess-core & on-device-ai Kotlin/JS into src/generated/
-npm run prepare:assets          # Split chess.glb, convert piece SVGs, generate Filament web assets
+npm run prepare:assets          # Split chess.glb, convert piece SVGs, generate Filament web assets, copy iOS Stockfish networks
 npm run typecheck               # Run TypeScript check (tsc --noEmit)
 npm run lint                    # Run ESLint (expo lint)
 npm test                        # Run the unit tests in tests/ (node --test)

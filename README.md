@@ -31,8 +31,8 @@ I wrote about how it was built in
   can't drift apart.
 - **Real-time 3D on every platform.** One Kotlin scene model drives Metal, Vulkan / OpenGL ES and WebGL
   through interchangeable renderers.
-- **Native code where it pays off.** Stockfish runs on Android through a Kotlin Expo module, and on
-  desktop through an Electron bridge.
+- **Native code where it pays off.** Stockfish runs through an Expo module written in Kotlin for Android
+  and Swift for iOS, in a Web Worker in the browser, and through an Electron bridge on desktop.
 - **It degrades instead of breaking.** Without Stockfish the Kotlin CPU player takes over, and without
   WebGL the web and desktop game continues in 2D.
 - **CI builds all of it**: Kotlin tests, type checks, lint, unit tests, and the web, iOS and Android
@@ -44,9 +44,7 @@ I wrote about how it was built in
   threefold repetition, the fifty-move rule, insufficient material or agreement.
 - A 2D board and a 3D board, switched with a toggle. The 3D board uses React Native Filament (Metal
   on iOS, Vulkan or OpenGL ES on Android), and on web and Electron a choice of Filament or Three.js.
-- A Stockfish opponent on Electron and Android, and the Kotlin core's CPU player elsewhere
-  ([#32](https://github.com/ber4444/react-native-kotlin-multiplatform-chess/issues/32),
-  [#33](https://github.com/ber4444/react-native-kotlin-multiplatform-chess/issues/33)).
+- A Stockfish opponent on every platform, with the Kotlin core's CPU player as the fallback.
 
 The Compose app has more than this port: saved games and History, hints, Settings, the Maia-3
 opponent and the AI coach are not here.
@@ -58,8 +56,8 @@ directory layout, the renderers, Stockfish per platform, and asset generation.
 
 You need Node.js 22+, JDK 21, Xcode for iOS, Android Studio for Android, and a clone of
 [compose-multiplatform-chess](https://github.com/ber4444/compose-multiplatform-chess) next to this one
-(or `COMPOSE_CHESS_PATH` set to where it is). For Stockfish on desktop, install it so that `stockfish`
-is on your `PATH`, for example with `brew install stockfish`.
+(or `COMPOSE_CHESS_PATH` set to where it is). The desktop app plays the `stockfish` on your `PATH`
+(for example from `brew install stockfish`), or the web build's smaller Stockfish if there is none.
 
 You also need a GitHub token with `read:packages`, because GitHub Packages requires authentication even
 for public packages:
@@ -72,7 +70,7 @@ for public packages:
 cd my-app
 npm install
 npm run build:core       # Kotlin/JS bundles and types into src/generated/
-npm run prepare:assets   # split glb, piece paths, Filament web assets
+npm run prepare:assets   # split glb, piece paths, Filament web assets, iOS Stockfish networks
 ```
 
 The last two generate files that aren't committed, so run them once after cloning.

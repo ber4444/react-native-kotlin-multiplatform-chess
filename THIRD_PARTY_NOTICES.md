@@ -11,8 +11,13 @@ each is distributed under its own licence.
 - `my-app/public/stockfish-18-lite-single.{js,wasm}`: Stockfish.js 18, © 2026 Chess.com, LLC. Source:
   <https://github.com/nmrugg/stockfish.js>
 
-Both are GPL-3.0, by the Stockfish developers. The desktop app runs the copy of Stockfish installed on
-the computer and bundles none.
+- iOS: [ChessKitEngine](https://github.com/chesskit-app/chesskit-engine) 0.7.0 (MIT), a Swift package that
+  contains Stockfish 17 and [Leela Chess Zero](https://github.com/LeelaChessZero/lc0) (GPL-3.0; not used
+  here). `npm run prepare:assets` adds Stockfish 17's networks, `nn-1111cefa1111.nnue` and
+  `nn-37f18f62d772.nnue`, from <https://tests.stockfishchess.org/nns>.
+
+Stockfish is GPL-3.0, by the Stockfish developers. The desktop app runs the copy of Stockfish installed on
+the computer, or the bundled Stockfish.js if there is none.
 
 ## 2D chess pieces
 
