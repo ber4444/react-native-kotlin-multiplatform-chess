@@ -1,6 +1,9 @@
 {
-  "platforms": ["android"],
+  "platforms": ["android", "apple", "web"],
   "android": {
     "modules": ["expo.modules.stockfish.StockfishModule"]
+  },
+  "apple": {
+    "modules": ["StockfishModule"]
   }
 }
