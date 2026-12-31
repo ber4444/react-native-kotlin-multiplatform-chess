@@ -73,7 +73,8 @@ Toolchain: Node.js 22+ (CI uses 22) and JDK 21.
 > `@ber4444/chess-three-renderer` npm package, require a GitHub PAT with `read:packages`
 > permission, even though the packages are public. npm reads it from `CHESS_PACKAGES_TOKEN`
 > (`my-app/.npmrc`); Gradle reads `gpr.user` / `gpr.key` from `~/.gradle/gradle.properties`, or
-> the `GITHUB_ACTOR` and `GITHUB_PACKAGES_TOKEN` environment variables. CI uses the
+> the `GITHUB_ACTOR` and `GITHUB_PACKAGES_TOKEN` environment variables. CI uses its
+> own workflow token, because Dependabot's pull requests can't read secrets; `web-release.yml` uses the
 > `CHESS_PACKAGES_TOKEN` secret. `npm run prepare:assets` also needs a compose-multiplatform-chess
 > checkout, next to this repository or wherever `COMPOSE_CHESS_PATH` points; rerun it when `chess.glb`
 > or the piece drawables change.

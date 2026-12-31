@@ -12,6 +12,7 @@ on:
 permissions:
   actions: read
   contents: read
+  packages: read
   security-events: write
 
 jobs:
@@ -64,7 +65,7 @@ jobs:
         working-directory: my-app
         run: npm ci
         env:
-          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
+          CHESS_PACKAGES_TOKEN: ${{ github.token }}
 
       - uses: actions/setup-java@v5
         with:

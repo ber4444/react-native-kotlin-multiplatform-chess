@@ -6,16 +6,17 @@ on:
   pull_request:
     branches: [main]
 
-# Every job only reads the repo: artifacts and caches use the runner's own
-# token, and GitHub Packages uses the CHESS_PACKAGES_TOKEN secret.
+# Every job only reads: artifacts and caches use the runner's own token. GitHub Packages needs
+# authentication even for public packages, and this workflow's token is enough. Don't use a secret
+# for it: Dependabot's pull requests run without them.
 permissions:
   contents: read
+  packages: read
 
 jobs:
   # ── chess-core: Kotlin/JS build + commonTest suite ───────────────────────────
   # Consumes io.github.ber4444:chess-core from GitHub Packages (published from
-  # ber4444/compose-multiplatform-chess). GitHub Packages requires auth even for public packages,
-  # so the build step needs GITHUB_ACTOR + a PAT with `read:packages` (repo secret CHESS_PACKAGES_TOKEN).
+  # ber4444/compose-multiplatform-chess).
   chess-core:
     name: chess-core (Kotlin/JS + tests)
     runs-on: ubuntu-latest
@@ -31,7 +32,7 @@ jobs:
         run: ./gradlew jsNodeTest copyJsToApp --no-daemon
         env:
           GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
+          GITHUB_PACKAGES_TOKEN: ${{ github.token }}
       - name: Upload chess-core JS
         uses: actions/upload-artifact@v7
         with:
@@ -41,7 +42,7 @@ jobs:
 
   # ── on-device-ai: smoke consumer of published ondeviceai + coachapi ──────────
   # Proves io.github.ber4444:ondeviceai + io.github.ber4444:coachapi resolve from GitHub Packages
-  # and their public types compile on Kotlin/JS. Same auth as chess-core (PAT with read:packages).
+  # and their public types compile on Kotlin/JS.
   on-device-ai:
     name: on-device-ai (smoke consumer)
     runs-on: ubuntu-latest
@@ -57,7 +58,7 @@ jobs:
         run: ./gradlew jsNodeTest copyJsToApp --no-daemon
         env:
           GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
+          GITHUB_PACKAGES_TOKEN: ${{ github.token }}
       - name: Upload on-device-ai JS
         uses: actions/upload-artifact@v7
         with:
@@ -81,7 +82,7 @@ jobs:
         working-directory: my-app
         run: npm ci
         env:
-          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
+          CHESS_PACKAGES_TOKEN: ${{ github.token }}
       - name: Download chess-core JS
         uses: actions/download-artifact@v8
         with:
@@ -132,7 +133,7 @@ jobs:
         working-directory: my-app
         run: npm ci
         env:
-          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
+          CHESS_PACKAGES_TOKEN: ${{ github.token }}
       - name: Syntax-check Electron scripts
         working-directory: my-app
         run: node --check electron/main.cjs && node --check electron/preload.cjs
@@ -160,7 +161,7 @@ jobs:
         working-directory: my-app
         run: npm ci
         env:
-          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
+          CHESS_PACKAGES_TOKEN: ${{ github.token }}
       - name: Download chess-core JS
         uses: actions/download-artifact@v8
         with:
@@ -229,7 +230,7 @@ jobs:
         working-directory: my-app
         run: npm ci
         env:
-          CHESS_PACKAGES_TOKEN: ${{ secrets.CHESS_PACKAGES_TOKEN }}
+          CHESS_PACKAGES_TOKEN: ${{ github.token }}
       - name: Download chess-core JS
         uses: actions/download-artifact@v8
         with:
