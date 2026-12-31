@@ -4,7 +4,8 @@
 #   npm run deploy:web                 # build and deploy
 #   npm run deploy:web -- --stage DIR  # build and write the Docker context to DIR, no deploy
 #
-# Needs flyctl, signed in with `fly auth login`. The app must exist once:
+# Needs flyctl, signed in with `fly auth login` or with FLY_API_TOKEN set, which is how
+# .github/workflows/web-release.yml runs it. The app must exist once:
 #   fly apps create react-native-chess-web
 set -euo pipefail
 

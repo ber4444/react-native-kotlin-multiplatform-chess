@@ -84,7 +84,8 @@ Toolchain: Node.js 22+ (CI uses 22) and JDK 21.
 Kotlin wrappers; `npm ci`, `prepare:assets`, `typecheck`, `lint`, `test` and `build:web` for the app; a
 syntax check of the Electron scripts; `expo prebuild` plus an unsigned `xcodebuild` for iOS; and
 `expo prebuild` plus `./gradlew assembleDebug` (arm64-v8a) for Android. `codeql.yml` runs code
-scanning.
+scanning. `web-release.yml` deploys the web app to Fly.io; it runs only by hand and needs the
+`FLY_API_TOKEN` secret.
 
 ## Dependency & Security Management
 
