@@ -68,16 +68,15 @@ rootProject.plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlu
         // (GHSA-73rr-hh4g-fpgx, fixed in 8.0.3). mocha only calls diffLines/diffWordsWithSpace/
         // createPatch for assertion output, all unchanged across the 7 -> 8 major.
         resolution("diff", "8.0.4")
-        // mocha pins ^10.4.5 and no glob release below 14.0.6 is patched for an ignore-pattern bypass
-        // (GHSA-c6wh-w8c3-cv3g) and an AbortSignal bypass (GHSA-3g3m-2fjr-6pw4). mocha only calls
-        // glob.sync / glob.hasMagic / new glob.Glob, all still exported by glob 14. glob 14 also drops
-        // foreground-child, which removes the vulnerable cross-spawn 7.0.x from the tree entirely.
-        resolution("glob", "14.0.6")
-        // mocha pins ^9.0.5 and glob 14 needs ^11.0.5. Globparts DoS (GHSA-g3hv-75wg-m249, fixed in
-        // 11.0.1), escape() mismatch (GHSA-c859-jr93-m5j4, fixed in 11.0.8) and a shared matcher cache
-        // bypass (GHSA-3924-r96c-gp9w, fixed in 11.0.10). mocha only uses the named `minimatch` export,
+        // mocha pins ^10.4.5 and no glob release below 15.0.14 is patched for all of its ignore-pattern
+        // bypasses (the latest are GHSA-ph72-6qx5-m2gq and GHSA-w4g8-mp59-hhc3). mocha only calls
+        // glob.sync / glob.hasMagic / new glob.Glob, all still exported by glob 15. glob 14 and later
+        // also drop foreground-child, which removes the vulnerable cross-spawn 7.0.x from the tree.
+        resolution("glob", "15.0.20")
+        // mocha pins ^9.0.5 and glob 15.0.20 needs ^11.0.31. Several DoS and memory advisories, the
+        // latest fixed in 11.0.25 (GHSA-p9q2-3w37-w9wr). mocha only uses the named `minimatch` export,
         // unchanged across 9 -> 11.
-        resolution("minimatch", "11.0.12")
+        resolution("minimatch", "11.0.31")
     }
 }
 
