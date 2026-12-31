@@ -129,9 +129,19 @@ on its own.
 ## Web hosting
 
 [react-native-chess-web.fly.dev](https://react-native-chess-web.fly.dev) is the static web export behind
-Caddy, deployed by hand with `npm run deploy:web`. The 3D assets are most of a first visit's download, so
+Caddy. The [`web-release.yml`](../.github/workflows/web-release.yml) workflow deploys it with
+`npm run deploy:web`, then checks that the live site serves that build. The 3D assets are most of a first visit's download, so
 `scripts/optimize-web-export.js` shrinks the deployed copies (JPEG textures in `chess.glb`, half-size HDRs)
 and precompresses every file with brotli. Electron and the native apps keep the originals.
+
+To deploy, open **Actions → Web release → Run workflow**. It needs a repository secret `FLY_API_TOKEN` with
+a deploy token that covers only this app. Set it once:
+
+```bash
+gh secret set FLY_API_TOKEN --repo ber4444/react-native-kotlin-multiplatform-chess --body "$(fly tokens create deploy --app react-native-chess-web --name github-actions-web-release)"
+```
+
+`npm run deploy:web` in `my-app/` does the same deploy from a computer signed in with `fly auth login`.
 
 ## Stockfish per platform
 
