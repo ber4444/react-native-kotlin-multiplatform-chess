@@ -65,3 +65,6 @@ modules/*/android/.cxx/
 src/components/chess/board-renderer/filament-web-renderer.generated.ts
 public/papermill_ibl.ktx
 public/papermill_skybox_blurred.ktx
+
+# Copied by scripts/copy-stockfish-networks.js from the compose-multiplatform-chess checkout.
+modules/stockfish/ios/Resources/

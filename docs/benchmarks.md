@@ -37,7 +37,7 @@ different numbers, so only compare the two columns.
 | App size, simulator build | **73 MB** | 161 MB |
 
 Both start times include about 1.5 s of blank launch screen. Compose includes Stockfish, whose data files
-are 74 MB of its app size; this app has no Stockfish on iOS and uses the Kotlin computer player.
+are 74 MB of its app size. This app had no Stockfish on iOS yet and used the Kotlin computer player.
 
 ## Desktop
 
@@ -110,8 +110,8 @@ under 16 MB in both.
 - Chrome with a new profile for every run, in a 1280 × 900 window on an Apple M4 Mac with 24 GB of memory.
 - Both apps used the Three.js renderer. Compose's AI features were off and its coach server was blocked.
   Its default renderer is Filament, so a first visit with default settings will differ.
-- Compose loads Stockfish at startup, and this app's web version doesn't have it yet
-  ([#32](https://github.com/ber4444/react-native-kotlin-multiplatform-chess/issues/32)).
+- Compose loads Stockfish at startup. This app's web version didn't have it yet, and has since started
+  loading it too ([#32](https://github.com/ber4444/react-native-kotlin-multiplatform-chess/issues/32)).
 - Values are medians: 5 runs for loading, 3 on simulated 4G (8.1 Mbps, 165 ms latency), 4 for memory, CPU
   and GPU, and 2 for Compose without Stockfish.
 - "Visible" is when the middle of the board matches its final picture. The servers were already awake; both

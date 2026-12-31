@@ -28,24 +28,28 @@ export function getChessSession(): ChessSession {
 }
 
 /**
- * Attaches the platform's Stockfish engine (if available) so Black plays
- * engine-strength moves. On any platform without Stockfish, the Kotlin core's
- * pickMoveCPU fallback handles Black's moves.
+ * Attaches the platform's Stockfish so Black plays engine-strength moves. Whenever it has no move
+ * to give, the Kotlin core's pickMoveCPU fallback plays for Black.
  */
 function attachPlatformEngine(session: ChessSession) {
-  // Electron desktop — system stockfish via Node child_process (electron/main.cjs).
+  // Android and iOS: the local Expo module (modules/stockfish). Web and Electron: Stockfish.js in a
+  // Web Worker, behind the same interface.
+  const bundled = Stockfish;
+
+  // Electron desktop — system stockfish via Node child_process (electron/main.cjs), or the bundled
+  // one if none is installed.
   if (typeof window !== 'undefined' && window.desktopBridge?.getBestMove) {
     const bridge = window.desktopBridge;
-    session.attachEngine(createJsChessEngine((fen, thinkTimeMs) => bridge.getBestMove(fen, thinkTimeMs)));
+    session.attachEngine(createJsChessEngine(async (fen, thinkTimeMs) =>
+      (await bridge.getBestMove(fen, thinkTimeMs))
+        ?? (await bundled?.getBestMove(fen, thinkTimeMs))
+        ?? null));
     return;
   }
-  // Android — libstockfish.so via the local Stockfish Expo module (modules/stockfish).
-  // The module only ships for Android, so it is null everywhere else.
-  const sf = Stockfish;
-  if (sf) {
-    session.attachEngine(createJsChessEngine((fen, thinkTimeMs) => sf.getBestMove(fen, thinkTimeMs)));
-  }
-  // iOS (issue #33) and web (issue #32) have no Stockfish yet and use the CPU player.
+  if (!bundled) return;
+  // There is nobody to play against while the web export prerenders.
+  if (typeof window !== 'undefined') bundled.preload?.();
+  session.attachEngine(createJsChessEngine((fen, thinkTimeMs) => bundled.getBestMove(fen, thinkTimeMs)));
 }
 
 /**
